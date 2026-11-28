@@ -708,10 +708,21 @@ jobs:
           sarif_file: container-results.sarif
           category: trivy-container
 
-      - name: Smoke-test container startup
+      # The Firestore emulator runs on Java, pinned so the job ignores the
+      # runner image's JDK.
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          tools: java
+
+      - uses: ./.github/actions/setup-firebase-emulators
+
+      - name: Smoke-test container against Firestore
         env:
           IMAGE_TAG: api:ci
-        run: bash apps/api/scripts/smoke-test-container.sh
+        run: >-
+          pnpm exec firebase emulators:exec --only auth,firestore
+          --project demo-dungeon-studio-genshin-dev
+          'bash apps/api/scripts/smoke-test-container.sh'
 
       - name: Dump container logs on failure
         if: failure()
