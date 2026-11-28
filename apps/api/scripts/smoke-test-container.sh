@@ -2,11 +2,10 @@
 # SPDX-FileCopyrightText: 2026 Alex Brandt <alunduil@gmail.com>
 # SPDX-License-Identifier: MIT
 
-# Smoke-test the built API image against the Firebase emulators: a write, a
-# read back, and a schema route, so a base image that breaks the Firestore
-# client or a route-time import fails here rather than after deploy. Run it
-# under `firebase emulators:exec --only auth,firestore`, which exports the
-# emulator hosts and project this script hands to the container.
+# Catches an image that starts but can't serve: a base image that breaks the
+# Firestore client, or a route that fails at request time. Run under
+# `firebase emulators:exec --only auth,firestore`, which exports the emulator
+# hosts and project.
 
 set -euo pipefail
 set -x
@@ -45,7 +44,7 @@ wait_for_health() {
   return 1
 }
 
-# The Auth emulator accepts any API key and signs up an anonymous user.
+# The Auth emulator accepts any API key.
 sign_up() {
   request -X POST \
     -H 'Content-Type: application/json' \
@@ -54,8 +53,8 @@ sign_up() {
     jq -er '.idToken'
 }
 
-# Host networking lets the container reach the emulators on the runner's
-# loopback, where they listen.
+# The emulators listen on the host's loopback, which only host networking
+# reaches.
 docker run -d --name "$CONTAINER_NAME" \
   --network host \
   -e PORT="$PORT" \
