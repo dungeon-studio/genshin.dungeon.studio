@@ -217,7 +217,7 @@ jobs:
           report_type: test_results
 
   # Drives a real browser through the assembled stack — Firebase emulators, the
-  # API, and the Vite dev server. Separate from the workspace job because it is
+  # API, and the Vite dev server — then through the production bundle. Separate from the workspace job because it is
   # the only check needing a JDK and a browser, and turbo cannot schedule either.
   e2e:
     name: Run end-to-end tests
@@ -243,6 +243,34 @@ jobs:
 
       - name: Run end-to-end tests
         run: pnpm turbo run test:e2e --filter=@genshin/e2e
+
+      # The dev server never exercises the production bundle: minification,
+      # tree-shaking, and React's production build. vite.config.ts refuses to
+      # build without these variables; the values are the emulator defaults from
+      # apps/web/src/lib/firebase.ts, and nothing here signs in.
+      - name: Build web app for production
+        run: pnpm turbo run build --filter=@genshin/web
+        env:
+          VITE_API_BASE_URL: http://localhost:8080
+          VITE_SITE_ORIGIN: http://localhost:4173
+          VITE_FIREBASE_API_KEY: demo-api-key
+          VITE_FIREBASE_AUTH_DOMAIN: demo-dungeon-studio-genshin-dev.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: demo-dungeon-studio-genshin-dev
+          VITE_FIREBASE_STORAGE_BUCKET: demo-dungeon-studio-genshin-dev.appspot.com
+          VITE_FIREBASE_MESSAGING_SENDER_ID: '000000000000'
+          VITE_FIREBASE_APP_ID: '1:000000000000:web:0000000000000000000000'
+
+      # A production bundle never connects to the Auth emulator, so only the
+      # signed-out specs the post-deploy run uses apply. The reporter override
+      # keeps this run from overwriting the JUnit file the suite above wrote.
+      - name: Run end-to-end tests against the production build
+        env:
+          E2E_BASE_URL: http://localhost:4173
+        run: |
+          set -euo pipefail
+          pnpm --filter @genshin/web exec vite preview --port 4173 --strictPort &
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "$E2E_BASE_URL"
+          pnpm turbo run test:deployed --filter=@genshin/e2e -- --reporter=github
 
       # Its own flag, so a flaky browser test is not attributed to the vitest
       # suite behind `web`. A failing run is the one test analytics needs, hence
