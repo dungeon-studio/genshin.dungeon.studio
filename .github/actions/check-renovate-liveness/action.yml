@@ -1,0 +1,69 @@
+---
+# SPDX-FileCopyrightText: 2026 Alex Brandt <alunduil@gmail.com>
+# SPDX-License-Identifier: MIT
+
+name: Check Renovate liveness
+description: Warn when the Renovate Dependency Dashboard issue is missing or stale
+
+# A failed Renovate job on Mend's hosted runner stalls silently and is never
+# retried. The Dependency Dashboard issue is Renovate's heartbeat, so a stale
+# one is the only available signal. The calling job needs `issues: read`. It
+# also decides whether a reported problem fails the run.
+
+outputs:
+  problem:
+    description: 'Why Renovate looks stalled; empty when the dashboard is fresh'
+    value: ${{ steps.check.outputs.problem }}
+
+runs:
+  using: composite
+
+  steps:
+    - name: Check the Dependency Dashboard age
+      id: check
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      with:
+        script: |
+          const STALE_DAYS = 10;
+          const MS_PER_DAY = 86_400_000;
+
+          const reportProblem = (message) => {
+            core.warning(message);
+            core.setOutput('problem', message);
+          };
+
+          const query = [
+            `repo:${context.repo.owner}/${context.repo.repo}`,
+            'is:issue',
+            'is:open',
+            'in:title "Dependency Dashboard"',
+            'author:app/renovate',
+          ].join(' ');
+
+          const { data } = await github.rest.search.issuesAndPullRequests({ q: query });
+          const dashboard = data.items[0];
+
+          if (!dashboard) {
+            reportProblem(
+              'No open Renovate "Dependency Dashboard" issue found. Renovate may ' +
+              'be uninstalled or disabled on this repository.',
+            );
+            return;
+          }
+
+          const updatedAt = new Date(dashboard.updated_at);
+          const ageDays = (Date.now() - updatedAt.getTime()) / MS_PER_DAY;
+          const summary =
+            `Dependency Dashboard (#${dashboard.number}) last updated ` +
+            `${updatedAt.toISOString()} (${ageDays.toFixed(1)} days ago).`;
+
+          if (ageDays > STALE_DAYS) {
+            reportProblem(
+              `${summary} Exceeds the ${STALE_DAYS}-day staleness window — ` +
+              'Renovate has likely stalled (check the Mend job log for ' +
+              'kernel-out-of-memory). Trigger a manual run to recover.',
+            );
+            return;
+          }
+
+          core.info(`${summary} Within the ${STALE_DAYS}-day window.`);
