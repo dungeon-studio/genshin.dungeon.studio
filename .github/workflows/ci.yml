@@ -256,6 +256,16 @@ jobs:
           flag: e2e
           report_type: test_results
 
+      # Unconditional, unlike the report below, so a breaking upload-artifact
+      # fails a passing run instead of hiding until the diagnostics are needed.
+      - name: Upload end-to-end test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-junit
+          path: tools/e2e/test-results/e2e-junit.xml
+          retention-days: 7
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -809,3 +819,25 @@ jobs:
         uses: ./.github/actions/prune-stale-pull-requests
         with:
           debug-only: 'true'
+
+  # daily.yml checks Renovate only on a schedule, so a breaking
+  # actions/github-script has to fail here first. A stale dashboard only warns:
+  # it is no fault of the pull request.
+  renovate-liveness:
+    name: Preview Renovate liveness check
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preview Renovate liveness check
+        uses: ./.github/actions/check-renovate-liveness
+        with:
+          warn-only: 'true'
