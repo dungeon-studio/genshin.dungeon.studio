@@ -23,6 +23,36 @@ HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-15}"
 REQUEST_TIMEOUT_SECONDS="${REQUEST_TIMEOUT_SECONDS:-10}"
 
 API="http://localhost:$PORT"
+CHARACTER_ID=albedo
+CONSTELLATION_LEVEL=2
+
+request() {
+  curl -fsSL --max-time "$REQUEST_TIMEOUT_SECONDS" "$@"
+}
+
+wait_for_health() {
+  local i
+  for i in $(seq 1 "$HEALTH_TIMEOUT_SECONDS"); do
+    if request "$API/health" 2>/dev/null | jq -e '.status == "ok"' >/dev/null; then
+      echo "Health check passed on attempt $i"
+      return
+    fi
+    sleep 1
+  done
+
+  echo "Container failed to respond after $HEALTH_TIMEOUT_SECONDS seconds"
+  docker logs "$CONTAINER_NAME"
+  return 1
+}
+
+# The Auth emulator accepts any API key and signs up an anonymous user.
+sign_up() {
+  request -X POST \
+    -H 'Content-Type: application/json' \
+    -d '{"returnSecureToken":true}' \
+    "http://$FIREBASE_AUTH_EMULATOR_HOST/identitytoolkit.googleapis.com/v1/accounts:signUp?key=smoke-test" |
+    jq -er '.idToken'
+}
 
 # Host networking lets the container reach the emulators on the runner's
 # loopback, where they listen.
@@ -35,43 +65,19 @@ docker run -d --name "$CONTAINER_NAME" \
   -e GOOGLE_CLOUD_PROJECT="$GCLOUD_PROJECT" \
   "$IMAGE_TAG"
 
-for i in $(seq 1 "$HEALTH_TIMEOUT_SECONDS"); do
-  if curl -fsSL "$API/health" >/dev/null 2>&1; then
-    echo "Health check passed on attempt $i"
-    break
-  fi
-  if [ "$i" -eq "$HEALTH_TIMEOUT_SECONDS" ]; then
-    echo "Container failed to respond after $HEALTH_TIMEOUT_SECONDS seconds"
-    docker logs "$CONTAINER_NAME"
-    exit 1
-  fi
-  sleep 1
-done
+wait_for_health
 
-curl -fsSL "$API/health" | jq -e '.status == "ok"'
+auth_header="Authorization: Bearer $(sign_up)"
 
-# The Auth emulator accepts any API key and signs up an anonymous user.
-token=$(
-  curl -fsSL --max-time "$REQUEST_TIMEOUT_SECONDS" -X POST \
-    -H 'Content-Type: application/json' \
-    -d '{"returnSecureToken":true}' \
-    "http://$FIREBASE_AUTH_EMULATOR_HOST/identitytoolkit.googleapis.com/v1/accounts:signUp?key=smoke-test" |
-    jq -er '.idToken'
-)
-
-auth_header="Authorization: Bearer $token"
-
-curl -fsSL --max-time "$REQUEST_TIMEOUT_SECONDS" -X PUT \
+request -X PUT \
   -H "$auth_header" \
   -H 'Content-Type: application/json' \
-  -d '{"constellationLevel":2}' \
-  "$API/characters/albedo" >/dev/null
+  -d "{\"constellationLevel\":$CONSTELLATION_LEVEL}" \
+  "$API/characters/$CHARACTER_ID" >/dev/null
 
-curl -fsSL --max-time "$REQUEST_TIMEOUT_SECONDS" \
-  -H "$auth_header" \
-  "$API/characters/albedo" |
-  jq -e '.collection.items[0].data[] | select(.name == "constellationLevel") | .value == 2'
+request -H "$auth_header" "$API/characters/$CHARACTER_ID" |
+  jq -e --argjson level "$CONSTELLATION_LEVEL" \
+    '.collection.items[0].data[] | select(.name == "constellationLevel") | .value == $level'
 
-curl -fsSL --max-time "$REQUEST_TIMEOUT_SECONDS" \
-  "$API/profiles/json-schema/characters/put-request-v1.json" |
+request "$API/profiles/json-schema/characters/put-request-v1.json" |
   jq -e '.properties.constellationLevel.type == "integer"'
