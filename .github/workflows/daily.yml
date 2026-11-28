@@ -34,8 +34,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Fail if the Dependency Dashboard is stale
+      - name: Check the Dependency Dashboard
+        id: liveness
         uses: ./.github/actions/check-renovate-liveness
+
+      - name: Fail if the Dependency Dashboard is stale
+        if: steps.liveness.outputs.problem != ''
+        env:
+          PROBLEM: ${{ steps.liveness.outputs.problem }}
+        run: |
+          echo "::error::${PROBLEM}"
+          exit 1
 
   # Reruns the post-deploy suite to catch breakage no deploy caused: an expired
   # certificate, a Firebase quota or policy change, or DNS drift. Never blocks.

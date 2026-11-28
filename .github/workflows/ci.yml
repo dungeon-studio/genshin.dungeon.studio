@@ -821,8 +821,8 @@ jobs:
           debug-only: 'true'
 
   # daily.yml checks Renovate only on a schedule, so a breaking
-  # actions/github-script has to fail here first. A stale dashboard only warns:
-  # it is no fault of the pull request.
+  # actions/github-script has to fail here first. A stale dashboard is no fault
+  # of the pull request, so its warning fails nothing here.
   renovate-liveness:
     name: Preview Renovate liveness check
     runs-on: ubuntu-26.04
@@ -839,5 +839,3 @@ jobs:
 
       - name: Preview Renovate liveness check
         uses: ./.github/actions/check-renovate-liveness
-        with:
-          warn-only: 'true'
