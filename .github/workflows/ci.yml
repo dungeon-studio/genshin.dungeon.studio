@@ -256,8 +256,8 @@ jobs:
           flag: e2e
           report_type: test_results
 
-      # Unconditional, unlike the report below, so a breaking upload-artifact
-      # fails a passing run instead of hiding until the diagnostics are needed.
+      # Every passing run exercises upload-artifact, so a breaking release fails
+      # here before a test failure needs the Playwright report.
       - name: Upload end-to-end test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -821,8 +821,8 @@ jobs:
           debug-only: 'true'
 
   # daily.yml checks Renovate only on a schedule, so a breaking
-  # actions/github-script has to fail here first. A stale dashboard is no fault
-  # of the pull request, so its warning fails nothing here.
+  # actions/github-script has to fail here first. A stalled Renovate is no
+  # fault of the pull request.
   renovate-liveness:
     name: Preview Renovate liveness check
     runs-on: ubuntu-26.04

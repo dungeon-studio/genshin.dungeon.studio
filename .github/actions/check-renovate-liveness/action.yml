@@ -7,12 +7,12 @@ description: Warn when the Renovate Dependency Dashboard issue is missing or sta
 
 # A failed Renovate job on Mend's hosted runner stalls silently and is never
 # retried. The Dependency Dashboard issue is Renovate's heartbeat, so a stale
-# one is the only available signal. The calling job needs `issues: read`, and
-# decides whether a reported problem fails it.
+# one is the only available signal. The calling job needs `issues: read`. It
+# also decides whether a reported problem fails the run.
 
 outputs:
   problem:
-    description: 'Why the dashboard looks stalled, or empty when it is healthy'
+    description: 'Why Renovate looks stalled; empty when the dashboard is fresh'
     value: ${{ steps.check.outputs.problem }}
 
 runs:
