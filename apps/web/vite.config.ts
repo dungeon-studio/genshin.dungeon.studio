@@ -53,6 +53,10 @@ const bundleStatsDryRun: boolean = process.env.CODECOV_BUNDLE_DRY_RUN === 'true'
 const devServerPort = 5173;
 const devServerOrigin = `http://localhost:${devServerPort}`;
 
+// The end-to-end job in .github/workflows/ci.yml serves the production build
+// here.
+const previewPort = 4173;
+
 /** Vite types its resolved env as `any` per key; an unset var reads as `''` here. */
 function readEnv(env: Record<string, unknown>, key: string): string | undefined {
   const value = env[key];
@@ -162,5 +166,11 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+  },
+  // Fails on a taken port instead of moving to the next free one, away from the
+  // origin the end-to-end job targets.
+  preview: {
+    port: previewPort,
+    strictPort: true,
   },
 });
