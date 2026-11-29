@@ -19,8 +19,11 @@
   },
   "packageRules": [
     {
-      "description": "The release_versions endpoint Renovate reads carries no release timestamps, so a release-age bake here would never resolve its renovate/stability-days check under internalChecksFilter:strict",
-      "matchDatasources": ["java-version"],
+      "description": "Look up mise's Temurin pin in the temurin custom datasource: java-version spells a hotfix as Adoptium's semver (25.0.5+100000002.0.LTS), which mise can't resolve. The compatibility group keeps an LTS pin on LTS releases. Adoptium carries no release timestamps, so a release-age bake here would never resolve its renovate/stability-days check under internalChecksFilter:strict",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["java"],
+      "overrideDatasource": "custom.temurin",
+      "versioning": "regex:^(?:temurin-)?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?\\+(?<revision>\\d+)(?<compatibility>\\.0\\.LTS)?$",
       "minimumReleaseAge": null
     },
     {
@@ -120,5 +123,14 @@
         "// renovate: tag=(?<currentValue>[^\\s]+)\\s+\"(?<depName>[^\"@]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
       ]
     }
-  ]
+  ],
+  "customDatasources": {
+    "temurin": {
+      "description": "Temurin releases in mise's spelling without its temurin- prefix, built from Adoptium's version fields so a hotfix reads 25.0.5.1+2.0.LTS. Drop this once Renovate's java-version datasource emits versions mise resolves",
+      "defaultRegistryUrlTemplate": "https://api.adoptium.net/v3/info/release_versions?page_size=50&image_type=jdk&project=jdk&release_type=ga&sort_method=DATE&sort_order=DESC",
+      "transformTemplates": [
+        "{\"releases\": versions.{\"version\": major & \".\" & minor & \".\" & security & (patch ? \".\" & patch : \"\") & \"+\" & build & ($contains(openjdk_version, \"-LTS\") ? \".0.LTS\" : \"\")}}"
+      ]
+    }
+  }
 }
