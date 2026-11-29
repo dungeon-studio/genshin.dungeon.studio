@@ -19,8 +19,15 @@
   },
   "packageRules": [
     {
-      "description": "The release_versions endpoint Renovate reads carries no release timestamps, so a release-age bake here would never resolve its renovate/stability-days check under internalChecksFilter:strict",
-      "matchDatasources": ["java-version"],
+      "description": "Look up Temurin in mise's spelling: java-version writes the 25.0.5.1+2 hotfix as 25.0.5+100000002.0.LTS, which mise can't resolve. An LTS pin takes only LTS releases. The temurin- prefix is optional because Renovate compares against mise.lock's version, which carries it",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["java"],
+      "overrideDatasource": "custom.temurin",
+      "versioning": "regex:^(?:temurin-)?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?\\+(?<revision>\\d+)(?<compatibility>\\.0\\.LTS)?$"
+    },
+    {
+      "description": "The release_versions endpoint Renovate reads carries no release timestamps, so a release-age bake here would never resolve its renovate/stability-days check under internalChecksFilter:strict. Placed after the Temurin rule, which sets this datasource",
+      "matchDatasources": ["custom.temurin"],
       "minimumReleaseAge": null
     },
     {
@@ -120,5 +127,14 @@
         "// renovate: tag=(?<currentValue>[^\\s]+)\\s+\"(?<depName>[^\"@]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
       ]
     }
-  ]
+  ],
+  "customDatasources": {
+    "temurin": {
+      "description": "Temurin releases as mise lists them, without the temurin- prefix the mise manager strips: the 25.0.5.1+2 hotfix reads 25.0.5.1+2.0.LTS",
+      "defaultRegistryUrlTemplate": "https://api.adoptium.net/v3/info/release_versions?page_size=50&image_type=jdk&project=jdk&release_type=ga&sort_method=DATE&sort_order=DESC",
+      "transformTemplates": [
+        "{\"releases\": versions.{\"version\": major & \".\" & minor & \".\" & security & (patch ? \".\" & patch : \"\") & \"+\" & build & ($contains(openjdk_version, \"-LTS\") ? \".0.LTS\" : \"\")}}"
+      ]
+    }
+  }
 }
