@@ -66,6 +66,13 @@
       "automerge": true
     },
     {
+      "description": "Automerge Node.js and pnpm majors: a merge to develop deploys only to dev, where the health checks and deployed end-to-end tests run, so a major that breaks the app fails there before any later environment gets it. Covers every pin of each so its group automerges as a whole",
+      "matchDepNames": ["node", "@types/node", "pnpm"],
+      "matchManagers": ["npm", "mise", "dockerfile"],
+      "matchUpdateTypes": ["major"],
+      "automerge": true
+    },
+    {
       "description": "A group automerges only when all its updates can, so each held minor or patch update gets its own pull request. The match reads automerge as earlier rules set it, so a rule that enables automerge belongs before this one. Following the minor and patch rule makes these branches rebase as majors do",
       "matchJsonata": ["automerge = false"],
       "matchUpdateTypes": ["minor", "patch"],
