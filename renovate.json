@@ -66,9 +66,8 @@
       "automerge": true
     },
     {
-      "description": "Automerge Node.js and pnpm majors: a merge to develop deploys only to dev, where the health checks and deployed end-to-end tests run, so a major that breaks the app fails there before any later environment gets it. Covers every pin of each so its group automerges as a whole",
+      "description": "Automerge Node.js and pnpm majors: a merge to develop deploys only to dev, whose health checks and deployed end-to-end tests catch a major that breaks the app. Matches by name alone, so no pin outside the rule holds its group back",
       "matchDepNames": ["node", "@types/node", "pnpm"],
-      "matchManagers": ["npm", "mise", "dockerfile"],
       "matchUpdateTypes": ["major"],
       "automerge": true
     },
