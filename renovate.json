@@ -80,7 +80,7 @@
       "rebaseWhen": "auto"
     },
     {
-      "description": "Update each of these dependencies in its own pull request that moves every pin at once, so develop never holds two versions of it. Placed after the minor and patch rule so these branches rebase only on conflict",
+      "description": "Update each of these dependencies in its own pull request that moves every pin at once, so develop never holds two versions of it. Placed after the minor and patch rule so these branches rebase only on conflict. Recreates closed pull requests: a pin that clears the release-age wait later reopens the same branch and title, and a matching merged pull request would disable its automerge, so a pull request here closed on purpose comes back on the next run",
       "matchPackageNames": [
         "hashicorp/terraform",
         "fsfe/reuse-tool",
@@ -91,7 +91,8 @@
       ],
       "groupName": "{{packageName}}",
       "groupSlug": "{{{replace '/' '-' packageName}}}",
-      "rebaseWhen": "conflicted"
+      "rebaseWhen": "conflicted",
+      "recreateWhen": "always"
     },
     {
       "description": "Rebase pnpm updates when behind: a new pnpm rewrites pnpm-lock.yaml",
