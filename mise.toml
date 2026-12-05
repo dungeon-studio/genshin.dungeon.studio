@@ -15,5 +15,5 @@ java = "temurin-25.0.5.1+2.0.LTS"
 node = "26.14.0"
 # Keep equal to package.json's packageManager, which pnpm and the API image's
 # corepack read.
-pnpm = "12.25.1"
+pnpm = "12.26.0"
 terraform = "1.17.2"
