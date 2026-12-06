@@ -3,8 +3,7 @@
   "extends": [
     "github>dungeon-studio/renovate-config",
     "github>dungeon-studio/renovate-config:automerge-minor",
-    "customManagers:dockerfileVersions",
-    "group:allNonMajor"
+    "customManagers:dockerfileVersions"
   ],
   "rangeStrategy": "pin",
   "vulnerabilityAlerts": {
@@ -36,7 +35,8 @@
       "rebaseWhen": "conflicted"
     },
     {
-      "description": "Rebase minor and patch updates when behind: they share a branch with npm updates that change pnpm-lock.yaml, and a group rebases as its first-sorted member does",
+      "description": "Rebase npm minor and patch updates when behind: each rewrites pnpm-lock.yaml, so one merged after a sibling without a rebase can leave develop's lock file out of step with its manifests",
+      "matchManagers": ["npm"],
       "matchUpdateTypes": ["minor", "patch"],
       "rebaseWhen": "behind-base-branch"
     },
