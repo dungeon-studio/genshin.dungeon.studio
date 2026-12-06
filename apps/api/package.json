@@ -39,7 +39,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "fast-check": "4.11.0",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "json-schema-to-ts": "3.1.1",
     "tsc-alias": "1.9.12",
     "tsx": "4.23.15",
