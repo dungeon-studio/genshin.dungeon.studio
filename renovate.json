@@ -35,7 +35,7 @@
       "rebaseWhen": "conflicted"
     },
     {
-      "description": "Rebase npm minor and patch updates when behind: each rewrites pnpm-lock.yaml, so one merged after a sibling without a rebase can leave develop's lock file out of step with its manifests",
+      "description": "Rebase npm minor and patch updates when behind: each rewrites pnpm-lock.yaml, and two built on the same develop commit can each pass CI yet break the lock file once both merge",
       "matchManagers": ["npm"],
       "matchUpdateTypes": ["minor", "patch"],
       "rebaseWhen": "behind-base-branch"
@@ -72,12 +72,10 @@
       "automerge": true
     },
     {
-      "description": "A group automerges only when all its updates can, so each held minor or patch update gets its own pull request. The match reads automerge as earlier rules set it, so a rule that enables automerge belongs before this one. Following the minor and patch rule makes these branches rebase as majors do",
+      "description": "Rebase held minor and patch updates only on conflict: they wait for a human to merge them, so a rebase on every develop push reruns CI for nothing. The match reads automerge as earlier rules set it, so a rule that enables automerge belongs before this one, and this rule belongs after the npm rebase rule it overrides",
       "matchJsonata": ["automerge = false"],
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "{{packageName}}",
-      "groupSlug": "{{{replace '/' '-' packageName}}}",
-      "rebaseWhen": "auto"
+      "rebaseWhen": "conflicted"
     },
     {
       "description": "Update each of these dependencies in its own pull request that moves every pin at once, so develop never holds two versions of it. Placed after the minor and patch rule so these branches rebase only on conflict",
