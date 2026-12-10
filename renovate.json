@@ -60,8 +60,8 @@
       "automerge": true
     },
     {
-      "description": "Automerge Node.js and pnpm majors: a merge to develop deploys only to dev, whose health checks and deployed end-to-end tests catch a major that breaks the app. Matches by name alone, so no pin outside the rule holds its group back",
-      "matchDepNames": ["node", "@types/node", "pnpm"],
+      "description": "Automerge Node.js, pnpm, and deploy-cloudrun majors: a merge to develop deploys only to dev, whose health checks and deployed end-to-end tests catch a major that breaks the app or its deploy. Matches by name alone, so no pin outside the rule holds its group back",
+      "matchDepNames": ["node", "@types/node", "pnpm", "google-github-actions/deploy-cloudrun"],
       "matchUpdateTypes": ["major"],
       "automerge": true
     },
@@ -114,12 +114,6 @@
       "description": "Skip genshin-db updates: a new release lands only with regenerated game data, which Renovate can't produce",
       "matchPackageNames": ["genshin-db"],
       "enabled": false
-    },
-    {
-      "description": "Keep deploy-cloudrun majors manual: it has no dry-run mode, so no required check can exercise it before it deploys",
-      "matchPackageNames": ["google-github-actions/deploy-cloudrun"],
-      "matchUpdateTypes": ["major"],
-      "automerge": false
     }
   ],
   "customManagers": [
