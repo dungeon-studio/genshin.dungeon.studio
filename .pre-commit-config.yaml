@@ -8,6 +8,11 @@ exclude: |
     pnpm-lock\.yaml
   )
 
+# Run Node.js hooks on mise.toml's Node.js. The default downloads the newest
+# release, and fails when that's a prerelease.
+default_language_version:
+  node: system
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
