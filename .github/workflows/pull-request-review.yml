@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 Alex Brandt <alunduil@gmail.com>
+# SPDX-License-Identifier: MIT
+---
+name: Pull Request Review
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  # A failed required check stays failed after another run of the same name
+  # passes, so the failed run itself must re-run.
+  rerun-held-plan:
+    name: Re-run the held Terraform plan
+    # Keep the login equal to ADMIN in ci.yml.
+    if: >-
+      github.event.review.state == 'approved'
+      && github.event.review.user.login == 'alunduil'
+      && startsWith(github.event.pull_request.head.ref, 'renovate/')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      actions: write
+
+    steps:
+      # GitHub refuses to re-run a run in progress, and the hold fails minutes
+      # before the rest of CI finishes.
+      - name: Re-run the head commit's CI run if it failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          api="repos/${GITHUB_REPOSITORY}/actions"
+          id="$(gh api "${api}/workflows/ci.yml/runs?event=pull_request&head_sha=${HEAD_SHA}" \
+            --jq '.workflow_runs[0].id // empty')"
+          if [[ -z ${id} ]]; then
+            echo "::warning::${HEAD_SHA} has no CI run to re-run."
+            exit 0
+          fi
+
+          until conclusion="$(gh api "${api}/runs/${id}" \
+            --jq 'select(.status == "completed") | .conclusion')" && [[ -n ${conclusion} ]]
+          do
+            sleep 30
+          done
+
+          if [[ ${conclusion} == failure ]]; then
+            gh api -X POST "${api}/runs/${id}/rerun-failed-jobs"
+          fi

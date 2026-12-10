@@ -518,11 +518,77 @@ jobs:
             .github/actions/diff-against-base
             .github/workflows/ci.yml
 
+  # The plan job runs an update's actions, Terraform, and providers beside its
+  # GCP credential. Approving starts pull-request-review.yml, which re-runs
+  # this job and the plan.
+  #
+  # Uses no actions, so a proposed one can't run here and forge the result.
+  terraform-plan-approval:
+    name: Confirm Renovate plan approval
+    needs: terraform-changes
+    if: needs.terraform-changes.outputs.plan == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      # Passing is the only way past this step, so an error holds the plan.
+      - name: Hold a Renovate update until the admin approves it
+        if: startsWith(github.head_ref, 'renovate/')
+        env:
+          # Keep equal to the login in pull-request-review.yml.
+          ADMIN: alunduil
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          shopt -s inherit_errexit
+
+          state="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}/reviews" \
+            --jq '.[] | select(.user.login == env.ADMIN and .commit_id == env.HEAD_SHA)
+              | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED") | .state' \
+            | tail -n 1)"
+          if [[ ${state} == APPROVED ]]; then
+            exit 0
+          fi
+
+          git clone --quiet --filter=blob:none --no-checkout \
+            "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" .
+          git fetch --quiet origin "${BASE_SHA}" "${HEAD_SHA}"
+          merge_base="$(git merge-base "${BASE_SHA}" "${HEAD_SHA}")"
+
+          # ci.yml and the mise files also hold other jobs' versions, so
+          # compare only the parts the plan job reads.
+          plan_inputs() {
+            git show "$1:.github/workflows/ci.yml" | yq -e '.jobs["terraform-plan"]'
+            git show "$1:mise.toml" | yq -e -p toml -o json '.tools.terraform'
+            git show "$1:mise.lock" | yq -e -p toml -o json '.tools.terraform'
+          }
+
+          before="$(plan_inputs "${merge_base}")"
+          after="$(plan_inputs "${HEAD_SHA}")"
+          if [[ ${before} == "${after}" ]] \
+            && git diff --quiet "${merge_base}" "${HEAD_SHA}" -- \
+              infrastructure/terraform \
+              ':!infrastructure/terraform/bootstrap' \
+              ':!infrastructure/terraform/environments/prod'
+          then
+            exit 0
+          fi
+
+          echo "::error::This update's code would run with the plan's GCP credential."
+          echo "::notice::Read the update, then approve ${HEAD_SHA} to run the plan."
+          exit 1
+
   # A skipped job never expands its matrix, so a matrix reference in the
   # name would show raw. GitHub appends the environment to each run's name.
   terraform-plan:
     name: Plan environment infrastructure
-    needs: terraform-changes
+    needs: [terraform-changes, terraform-plan-approval]
     if: needs.terraform-changes.outputs.plan == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -612,11 +678,11 @@ jobs:
             await github.rest.issues.createComment({ ...issue, body });
 
   # The matrix reports one context per environment and none when it skips, so a
-  # ruleset requires this job instead. It needs change detection too, so a
-  # detection failure can't pass as a skipped plan.
+  # ruleset requires this job instead. It needs change detection and the
+  # approval too, so neither failing can pass as a skipped plan.
   terraform-plan-result:
     name: Plan infrastructure
-    needs: [terraform-changes, terraform-plan]
+    needs: [terraform-changes, terraform-plan-approval, terraform-plan]
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 5
