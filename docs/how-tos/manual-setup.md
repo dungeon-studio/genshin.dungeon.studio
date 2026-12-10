@@ -19,7 +19,7 @@ the versions `mise.toml` pins. Install these on your host before running it:
 - **mise** (`mise --version`)
 - **GitHub CLI** (`gh --version`)
 - **jq** (`jq --version`)
-- **Python 3**, which runs pre-commit (`python3 --version`)
+- **Python 3**, required by pre-commit (`python3 --version`)
 - **Docker**, required by the hadolint pre-commit hook (`docker --version`)
 
 ### Install missing prerequisites
