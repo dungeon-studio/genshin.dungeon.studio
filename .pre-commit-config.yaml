@@ -8,8 +8,8 @@ exclude: |
     pnpm-lock\.yaml
   )
 
-# Run Node.js hooks on mise.toml's Node.js. The default downloads the newest
-# release, and fails when that's a prerelease.
+# Run Node.js hooks on mise.toml's Node.js. By default, pre-commit ignores a
+# Node.js under the home directory and downloads the newest release.
 default_language_version:
   node: system
 
