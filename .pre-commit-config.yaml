@@ -8,6 +8,10 @@ exclude: |
     pnpm-lock\.yaml
   )
 
+# By default, pre-commit ignores mise's Node.js and downloads its own.
+default_language_version:
+  node: system
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

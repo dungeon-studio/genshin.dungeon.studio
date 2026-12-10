@@ -16,4 +16,5 @@ node = "26.14.0"
 # Keep equal to package.json's packageManager, which pnpm and the API image's
 # corepack read.
 pnpm = "12.26.0"
+pre-commit = "4.7.0"
 terraform = "1.17.3"

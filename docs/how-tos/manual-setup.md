@@ -18,9 +18,8 @@ the versions `mise.toml` pins. Install these on your host before running it:
 
 - **mise** (`mise --version`)
 - **GitHub CLI** (`gh --version`)
-- **pre-commit** (`pre-commit --version`)
 - **jq** (`jq --version`)
-- **pipx** (`pipx --version`)
+- **Python 3**, required by pre-commit (`python3 --version`)
 - **Docker**, required by the hadolint pre-commit hook (`docker --version`)
 
 ### Install missing prerequisites
@@ -32,19 +31,17 @@ platform-specific instructions. The commands below cover everything else.
 #### macOS
 
 ```bash
-brew install gh jq pipx pre-commit
+brew install gh jq python
 ```
 
 #### Linux / Windows Subsystem for Linux
 
 ```bash
 # Debian/Ubuntu (including most WSL images)
-sudo apt-get install gh jq pipx
-pipx install pre-commit
+sudo apt-get install gh jq python3
 
 # Fedora
-sudo dnf install gh jq pipx
-pipx install pre-commit
+sudo dnf install gh jq python3
 ```
 
 ---

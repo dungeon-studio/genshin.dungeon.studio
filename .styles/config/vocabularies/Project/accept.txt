@@ -52,7 +52,6 @@ knip
 Lucide
 Memcache
 OXC
-pipx
 pnpm
 Prettier
 React Compiler
