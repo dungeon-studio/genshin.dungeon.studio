@@ -4,7 +4,7 @@
 
 # Fail a Renovate update that would automerge a plan that changes resources.
 # An update Renovate holds passes, because only the admin can merge it. So
-# does one whose planned commit the admin has approved. Nobody can bypass the
+# does one whose head commit the admin has approved. Nobody can bypass the
 # ruleset that requires this check, so it needs that way through.
 #
 # Usage: check-dependency-plan.sh <pull-request-json> <reviews-json> <plan-json>
@@ -12,7 +12,6 @@
 # <pull-request-json> is the response to GET /repos/{owner}/{repo}/pulls/{number}.
 # <reviews-json> is every review from GET .../pulls/{number}/reviews, in one array.
 # <plan-json> is the output of terraform show -json.
-# HEAD_SHA is the pull request commit that was planned.
 
 set -euo pipefail
 set -x
@@ -20,34 +19,46 @@ set -x
 # A literal, because github.repository_owner is the organization.
 readonly admin=alunduil
 
-pull_request="$1"
-reviews="$2"
-plan="$3"
+readonly pull_request="$1"
+readonly reviews="$2"
+readonly plan="$3"
 
-# The body quotes upstream release notes, which could contain the Disabled
-# text. Testing Enabled first keeps such a release from passing as held.
-# jq's `input` fails on an empty file, where a bare filter succeeds silently.
-automerge=$(jq -nr 'input | .body // "" |
-  if contains("**Automerge**: Enabled") then "enabled"
-  elif contains("**Automerge**: Disabled") then "disabled"
-  else "unknown" end' "$pull_request")
-
-approved=$(jq -n --arg admin "$admin" --arg head "${HEAD_SHA:?}" 'input
-  | map(select(.user.login == $admin and .commit_id == $head
-      and .state != "COMMENTED"))
-  | (last | .state) == "APPROVED"' "$reviews")
+# Each query reads with jq's `input`, which fails on an empty file, where a
+# bare filter succeeds silently.
 
 # Terraform plans a read for a data source it can't read until apply, and a
 # read changes nothing.
-changes=$(jq -n 'input | [.resource_changes[]
-  | select(.mode != "data" and .change.actions != ["no-op"])]
-  | length' "$plan")
+count_changes() {
+  jq -n 'input | [.resource_changes[]
+    | select(.mode != "data" and .change.actions != ["no-op"])]
+    | length' "$plan"
+}
+
+# The body quotes upstream release notes, which could contain the Disabled
+# text. Requiring no Enabled text keeps such a release from passing as held.
+is_held() {
+  jq -ne 'input | .body // ""
+    | contains("**Automerge**: Disabled")
+      and (contains("**Automerge**: Enabled") | not)' "$pull_request"
+}
+
+is_approved() {
+  local head
+  head=$(jq -nr 'input | .head.sha' "$pull_request")
+  jq -ne --arg admin "$admin" --arg head "$head" 'input
+    | map(select(.user.login == $admin and .commit_id == $head
+        and .state != "COMMENTED"))
+    | (last | .state) == "APPROVED"' "$reviews"
+}
+
+# Assigned rather than tested inline, so a failed query stops the script.
+changes=$(count_changes)
 
 if [[ "$changes" == 0 ]]; then
   exit 0
 fi
 
-if [[ "$approved" == true || "$automerge" == disabled ]]; then
+if is_held || is_approved; then
   echo "::notice::This update changes resources; read the plan comment before merging."
   exit 0
 fi
