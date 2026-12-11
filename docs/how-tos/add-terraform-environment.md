@@ -74,7 +74,7 @@ Don't commit `.terraform/` directories.
 - In the `terraform-plan` job in `.github/workflows/ci.yml`, add `<environment>` to the matrix and a branch for its RO secret to the auth step's `service_account`.
 - In `.github/workflows/terraform-apply.yml`, copy one job and set job id, `with.environment`, and RW secret. Match the routing in [Infrastructure branch flow](../reference/infrastructure-branch-flow.md).
 - Keep `.github/workflows/terraform-apply-reusable.yml` unchanged.
-- Until the `terraform-plan` matrix includes `<environment>`, list its folder in both `matchFileNames` rules in `renovate.json` that name `bootstrap`, so unplanned updates wait for review.
+- Until the `terraform-plan` matrix includes `<environment>`, list its folder in the `unplanned Terraform roots` rule in `renovate.json`, so unplanned updates wait for review.
 
 ---
 

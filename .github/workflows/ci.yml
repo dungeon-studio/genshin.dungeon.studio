@@ -484,9 +484,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
-      plan: ${{ steps.plan-diff.outputs.changed }}
+      plan: ${{ steps.planned-roots-diff.outputs.changed == 'true' || steps.plan-job-diff.outputs.changed == 'true' }}
+      planned-roots: ${{ steps.planned-roots-diff.outputs.changed }}
       scan: ${{ steps.scan-diff.outputs.changed }}
-      terraform: ${{ steps.terraform-diff.outputs.changed }}
 
     steps:
       - name: Checkout repository
@@ -497,27 +497,23 @@ jobs:
           fetch-depth: 2
 
       # bootstrap/ is applied by hand, and no plan below targets prod.
-      - name: Diff the planned inputs against the base
-        id: plan-diff
+      - name: Diff the planned roots against the base
+        id: planned-roots-diff
         uses: ./.github/actions/diff-against-base
         with:
           paths: |
             infrastructure/terraform
             :!infrastructure/terraform/bootstrap
             :!infrastructure/terraform/environments/prod
+
+      - name: Diff the plan job's own files against the base
+        id: plan-job-diff
+        uses: ./.github/actions/diff-against-base
+        with:
+          paths: |
             scripts/check-dependency-plan.sh
             .github/actions/diff-against-base
             .github/workflows/ci.yml
-
-      # The planned inputs whose merge triggers an apply.
-      - name: Diff the applied inputs against the base
-        id: terraform-diff
-        uses: ./.github/actions/diff-against-base
-        with:
-          paths: |
-            infrastructure/terraform
-            :!infrastructure/terraform/bootstrap
-            :!infrastructure/terraform/environments/prod
 
       # Every root scans, bootstrap and prod included.
       - name: Diff the scanned inputs against the base
@@ -624,17 +620,17 @@ jobs:
             await github.rest.issues.createComment({ ...issue, body });
 
       # This step follows the comment so a failure still shows the plan. It
+      # skips an update to the plan job alone, whose merge applies nothing. It
       # reads the pull request rather than the event, because Renovate edits
       # the body after it pushes and a re-run keeps the original event.
       - name: Fail an automerging update whose plan changes resources
         if: >-
           github.event.pull_request.user.login == 'renovate[bot]' &&
-          needs.terraform-changes.outputs.terraform == 'true'
+          needs.terraform-changes.outputs.planned-roots == 'true'
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
         env:
           GH_TOKEN: ${{ github.token }}
           PULL_REQUEST: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           gh api "${PULL_REQUEST}" > pull_request.json
           gh api --paginate "${PULL_REQUEST}/reviews" | jq -s 'add' > reviews.json
