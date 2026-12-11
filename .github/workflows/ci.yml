@@ -484,8 +484,12 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
-      plan: ${{ steps.planned-roots-diff.outputs.changed == 'true' || steps.plan-job-diff.outputs.changed == 'true' }}
-      planned-roots: ${{ steps.planned-roots-diff.outputs.changed }}
+      plan: >-
+        ${{
+          steps.planned-configurations-diff.outputs.changed == 'true' ||
+          steps.plan-job-diff.outputs.changed == 'true'
+        }}
+      planned-configurations: ${{ steps.planned-configurations-diff.outputs.changed }}
       scan: ${{ steps.scan-diff.outputs.changed }}
 
     steps:
@@ -497,8 +501,8 @@ jobs:
           fetch-depth: 2
 
       # bootstrap/ is applied by hand, and no plan below targets prod.
-      - name: Diff the planned roots against the base
-        id: planned-roots-diff
+      - name: Diff the planned configurations against the base
+        id: planned-configurations-diff
         uses: ./.github/actions/diff-against-base
         with:
           paths: |
@@ -627,7 +631,7 @@ jobs:
       - name: Fail an automerging update whose plan changes resources
         if: >-
           github.event.pull_request.user.login == 'renovate[bot]' &&
-          needs.terraform-changes.outputs.planned-roots == 'true'
+          needs.terraform-changes.outputs.planned-configurations == 'true'
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
         env:
           GH_TOKEN: ${{ github.token }}

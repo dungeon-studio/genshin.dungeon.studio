@@ -73,12 +73,12 @@
       "rebaseWhen": "behind-base-branch"
     },
     {
-      "description": "Hold provider updates that CI does not plan. Grouping them keeps the hold off the other roots' updates. Keep this rule before the hashicorp/terraform group, which must include every root",
+      "description": "Hold provider updates that CI does not plan. Grouping them keeps the hold off the other configurations' updates. Keep this rule before the hashicorp/terraform group, which must include every configuration",
       "matchFileNames": [
         "infrastructure/terraform/bootstrap/**",
         "infrastructure/terraform/environments/prod/**"
       ],
-      "groupName": "unplanned Terraform roots",
+      "groupName": "Terraform configurations without a CI plan",
       "automerge": false
     },
     {
