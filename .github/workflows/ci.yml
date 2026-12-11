@@ -484,7 +484,12 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
-      plan: ${{ steps.plan-diff.outputs.changed }}
+      plan: >-
+        ${{
+          steps.planned-configurations-diff.outputs.changed == 'true' ||
+          steps.plan-job-diff.outputs.changed == 'true'
+        }}
+      planned-configurations: ${{ steps.planned-configurations-diff.outputs.changed }}
       scan: ${{ steps.scan-diff.outputs.changed }}
 
     steps:
@@ -496,14 +501,21 @@ jobs:
           fetch-depth: 2
 
       # bootstrap/ is applied by hand, and no plan below targets prod.
-      - name: Diff the planned inputs against the base
-        id: plan-diff
+      - name: Diff the planned configurations against the base
+        id: planned-configurations-diff
         uses: ./.github/actions/diff-against-base
         with:
           paths: |
             infrastructure/terraform
             :!infrastructure/terraform/bootstrap
             :!infrastructure/terraform/environments/prod
+
+      - name: Diff the plan job's files against the base
+        id: plan-job-diff
+        uses: ./.github/actions/diff-against-base
+        with:
+          paths: |
+            scripts/check-dependency-plan.sh
             .github/actions/diff-against-base
             .github/workflows/ci.yml
 
@@ -610,6 +622,26 @@ jobs:
             }
 
             await github.rest.issues.createComment({ ...issue, body });
+
+      # Keep this after the comment so a failure still shows the plan. Merging
+      # a change to the plan job alone applies nothing, so the step skips it.
+      #
+      # The event's copy of the pull request goes stale: Renovate edits the
+      # body after it pushes, and a re-run reuses the original event.
+      - name: Fail an automerging update whose plan changes resources
+        if: >-
+          github.event.pull_request.user.login == 'renovate[bot]' &&
+          needs.terraform-changes.outputs.planned-configurations == 'true'
+        working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          gh api "${PULL_REQUEST}" > pull_request.json
+          gh api --paginate "${PULL_REQUEST}/reviews" | jq -s 'add' > reviews.json
+          terraform show -json tfplan > plan.json
+          "${GITHUB_WORKSPACE}/scripts/check-dependency-plan.sh" \
+            pull_request.json reviews.json plan.json
 
   # The matrix reports one context per environment and none when it skips, so a
   # ruleset requires this job instead. It needs change detection too, so a

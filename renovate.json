@@ -73,6 +73,15 @@
       "rebaseWhen": "behind-base-branch"
     },
     {
+      "description": "Hold provider updates that CI does not plan. Grouping them keeps the hold off the other configurations' updates. Keep this rule before the hashicorp/terraform group, which must include every configuration",
+      "matchFileNames": [
+        "infrastructure/terraform/bootstrap/**",
+        "infrastructure/terraform/environments/prod/**"
+      ],
+      "groupName": "Terraform configurations without a CI plan",
+      "automerge": false
+    },
+    {
       "description": "Update each of these dependencies in its own pull request that moves every pin at once, so develop never holds two versions of it. Placed after the npm minor and patch rule so these branches rebase only on conflict. Recreates closed pull requests, because Renovate disables automerge on a pull request whose branch and title match a merged one, as happens to a pin that clears the release-age wait last. A pull request closed on purpose comes back on the next run",
       "matchPackageNames": [
         "hashicorp/terraform",
@@ -122,8 +131,8 @@
       "automerge": false
     },
     {
-      "description": "Keep Terraform provider and core updates manual, minors included: bootstrap is applied by hand and no check plans it or prod, and Plan infrastructure passes a plan that destroys resources",
-      "matchPackageNames": ["hashicorp/**"],
+      "description": "Hold Terraform version updates, which include bootstrap. Matching by name holds every pin, even one that clears the release-age wait first",
+      "matchPackageNames": ["hashicorp/terraform"],
       "automerge": false
     }
   ],

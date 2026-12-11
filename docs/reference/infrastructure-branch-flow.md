@@ -37,6 +37,20 @@ back to `develop`. `core` keeps every environment's DNS records in one state, so
 applying it from a diverged release branch would let whichever branch pushed
 last revert the other's records.
 
+## Renovate updates
+
+`Plan infrastructure` fails if Renovate would merge an update that changes a
+resource. To merge the update:
+
+1. Read the plan comment.
+2. Approve the pull request. A new commit needs a new approval.
+3. Re-run the failed jobs.
+
+Merge these updates by hand:
+
+- Provider updates in `bootstrap/` and `environments/prod/`, which CI doesn't plan
+- Terraform version updates, which include `bootstrap/`
+
 ## Release-branch naming
 
 Derive the name from the root `package.json` version using SemVer2 context, and include both the release date and short hash token:
