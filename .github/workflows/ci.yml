@@ -506,7 +506,7 @@ jobs:
             :!infrastructure/terraform/bootstrap
             :!infrastructure/terraform/environments/prod
 
-      - name: Diff the plan job's own files against the base
+      - name: Diff the plan job's files against the base
         id: plan-job-diff
         uses: ./.github/actions/diff-against-base
         with:
@@ -619,10 +619,11 @@ jobs:
 
             await github.rest.issues.createComment({ ...issue, body });
 
-      # This step follows the comment so a failure still shows the plan. It
-      # skips an update to the plan job alone, whose merge applies nothing. It
-      # reads the pull request rather than the event, because Renovate edits
-      # the body after it pushes and a re-run keeps the original event.
+      # Keep this after the comment so a failure still shows the plan. Merging
+      # a change to the plan job alone applies nothing, so the step skips it.
+      #
+      # The event's copy of the pull request goes stale: Renovate edits the
+      # body after it pushes, and a re-run reuses the original event.
       - name: Fail an automerging update whose plan changes resources
         if: >-
           github.event.pull_request.user.login == 'renovate[bot]' &&

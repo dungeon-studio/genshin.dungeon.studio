@@ -73,7 +73,7 @@
       "rebaseWhen": "behind-base-branch"
     },
     {
-      "description": "Keep updates to the Terraform roots no check plans manual, and out of the planned roots' pull requests, which automerge: bootstrap is applied by hand, and prod isn't applied. Placed before the one-pull-request rule, so Terraform itself still moves everywhere at once",
+      "description": "Hold provider updates that CI does not plan. Grouping them keeps the hold off the other roots' updates. Keep this rule before the hashicorp/terraform group, which must include every root",
       "matchFileNames": [
         "infrastructure/terraform/bootstrap/**",
         "infrastructure/terraform/environments/prod/**"
@@ -131,7 +131,7 @@
       "automerge": false
     },
     {
-      "description": "Keep Terraform itself manual: its one pull request includes bootstrap, which is applied by hand. Matches by name, so a pin outside bootstrap that clears the release-age wait first doesn't merge alone",
+      "description": "Hold Terraform version updates, which include bootstrap. Matching by name holds every pin, even one that clears the release-age wait first",
       "matchPackageNames": ["hashicorp/terraform"],
       "automerge": false
     }
