@@ -120,6 +120,11 @@
       "matchPackageNames": ["google-github-actions/deploy-cloudrun"],
       "matchUpdateTypes": ["major"],
       "automerge": false
+    },
+    {
+      "description": "Keep Terraform provider and core updates manual, minors included: bootstrap is applied by hand and no check plans it or prod, and Plan infrastructure passes a plan that destroys resources",
+      "matchPackageNames": ["hashicorp/**"],
+      "automerge": false
     }
   ],
   "customManagers": [
