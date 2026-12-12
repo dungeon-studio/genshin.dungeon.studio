@@ -20,6 +20,14 @@ rules:
     ignore:
       - ci.yml
 
+  dangerous-triggers:
+    # A push to a Renovate branch starts no other workflow, so only
+    # workflow_run sees its checks finish. The job checks out nothing and reads
+    # no field a pull request author controls except the body, which it only
+    # matches against a fixed string.
+    ignore:
+      - dependency-dashboard.yml
+
   secrets-inherit:
     # Environment secrets cannot be passed by name: only the reusable declares
     # `environment:`, so the caller has no handle on them and must inherit.
