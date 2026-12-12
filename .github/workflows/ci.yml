@@ -320,7 +320,7 @@ jobs:
 
     env:
       # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.+)$
-      TRIVY_VERSION: '0.76.2'
+      TRIVY_VERSION: '0.77.0'
 
     steps:
       - name: Checkout repository
