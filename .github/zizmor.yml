@@ -20,6 +20,13 @@ rules:
     ignore:
       - ci.yml
 
+  dangerous-triggers:
+    # Only workflow_run fires when another workflow finishes. The job checks
+    # out no code. The pull request body is the only author-controlled field it
+    # reads, and it compares that against a fixed string.
+    ignore:
+      - dependency-dashboard.yml
+
   secrets-inherit:
     # Environment secrets cannot be passed by name: only the reusable declares
     # `environment:`, so the caller has no handle on them and must inherit.
