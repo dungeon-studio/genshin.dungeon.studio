@@ -3,10 +3,10 @@
 ---
 name: Dependency Dashboard
 
-# Renovate merges a green pull request only on its next run, and a push to a
-# Renovate branch starts none, so a rebased pull request that turns green waits
-# for the schedule. Ticking the Dependency Dashboard's run-again box asks Mend
-# for a run now. Either workflow can finish last on a commit, so both trigger.
+# Renovate merges a green pull request only during a Renovate run. Passing
+# checks don't start a run, so a green pull request waits for the schedule.
+# Ticking the Dependency Dashboard's run-again box requests a run. Either
+# workflow can finish last on a commit, so both trigger this one.
 on:
   workflow_run:
     workflows: [CI, Pull Request Metadata]
@@ -27,7 +27,7 @@ jobs:
       pull-requests: read
       statuses: read
     concurrency:
-      # Serialises the read-modify-write of the dashboard body.
+      # Concurrent runs could each write back a stale dashboard body.
       group: ${{ github.workflow }}
       cancel-in-progress: false
 
@@ -122,7 +122,7 @@ jobs:
             const passed = await passedChecks();
             const pending = required.filter((name) => !passed.has(name));
             if (pending.length > 0) {
-              core.info(`#${pull.number} awaits: ${pending.join(', ')}.`);
+              core.info(`#${pull.number} hasn't passed: ${pending.join(', ')}.`);
               return;
             }
 
