@@ -37,92 +37,112 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const run = context.payload.workflow_run;
+            const { head_branch: branch, head_sha: sha } = context.payload.workflow_run;
+            const AUTOMERGE_ENABLED = '**Automerge**: Enabled.';
             const UNTICKED = '- [ ] <!-- manual job -->';
             const TICKED = '- [x] <!-- manual job -->';
-            const PASSING = new Set(['success', 'neutral', 'skipped']);
+            const PASSING_CONCLUSIONS = new Set(['success', 'neutral', 'skipped']);
 
-            const { data: pulls } = await github.rest.pulls.list({
-              owner,
-              repo,
-              head: `${owner}:${run.head_branch}`,
-              state: 'open',
-            });
-            const pull = pulls.find((p) => p.head.sha === run.head_sha);
+            const findPull = async () => {
+              const { data: pulls } = await github.rest.pulls.list({
+                owner,
+                repo,
+                head: `${owner}:${branch}`,
+                state: 'open',
+              });
+              return pulls.find((pull) => pull.head.sha === sha);
+            };
+
+            const requiredChecks = async (base) => {
+              const rules = await github.paginate(github.rest.repos.getBranchRules, {
+                owner,
+                repo,
+                branch: base,
+              });
+              return rules
+                .filter((rule) => rule.type === 'required_status_checks')
+                .flatMap((rule) => rule.parameters.required_status_checks)
+                .map((check) => check.context);
+            };
+
+            const passedChecks = async () => {
+              const checkRuns = await github.paginate(github.rest.checks.listForRef, {
+                owner,
+                repo,
+                ref: sha,
+                filter: 'latest',
+              });
+              const { data: combined } = await github.rest.repos.getCombinedStatusForRef({
+                owner,
+                repo,
+                ref: sha,
+              });
+              return new Set([
+                ...checkRuns
+                  .filter((check) => PASSING_CONCLUSIONS.has(check.conclusion))
+                  .map((check) => check.name),
+                ...combined.statuses
+                  .filter((status) => status.state === 'success')
+                  .map((status) => status.context),
+              ]);
+            };
+
+            const findDashboard = async () => {
+              const { data: found } = await github.rest.search.issuesAndPullRequests({
+                q: [
+                  `repo:${owner}/${repo}`,
+                  'is:issue',
+                  'is:open',
+                  'in:title "Dependency Dashboard"',
+                  'author:app/renovate',
+                ].join(' '),
+              });
+              const number = found.items[0]?.number;
+              if (!number) return undefined;
+
+              const { data: dashboard } = await github.rest.issues.get({
+                owner,
+                repo,
+                issue_number: number,
+              });
+              return dashboard;
+            };
+
+            const pull = await findPull();
             if (!pull) {
-              core.info(`No open pull request has head ${run.head_sha}.`);
+              core.info(`No open pull request has head ${sha}.`);
               return;
             }
-            if (!pull.body?.includes('**Automerge**: Enabled.')) {
+            if (!pull.body?.includes(AUTOMERGE_ENABLED)) {
               core.info(`#${pull.number} doesn't have automerge enabled.`);
               return;
             }
 
-            const rules = await github.paginate(github.rest.repos.getBranchRules, {
-              owner,
-              repo,
-              branch: pull.base.ref,
-            });
-            const required = rules
-              .filter((rule) => rule.type === 'required_status_checks')
-              .flatMap((rule) => rule.parameters.required_status_checks)
-              .map((check) => check.context);
-
-            const checkRuns = await github.paginate(github.rest.checks.listForRef, {
-              owner,
-              repo,
-              ref: run.head_sha,
-              filter: 'latest',
-            });
-            const { data: combined } = await github.rest.repos.getCombinedStatusForRef({
-              owner,
-              repo,
-              ref: run.head_sha,
-            });
-            const passed = new Set([
-              ...checkRuns
-                .filter((check) => PASSING.has(check.conclusion))
-                .map((check) => check.name),
-              ...combined.statuses
-                .filter((status) => status.state === 'success')
-                .map((status) => status.context),
-            ]);
-
-            const pending = required.filter((context) => !passed.has(context));
+            const required = await requiredChecks(pull.base.ref);
+            const passed = await passedChecks();
+            const pending = required.filter((name) => !passed.has(name));
             if (pending.length > 0) {
               core.info(`#${pull.number} awaits: ${pending.join(', ')}.`);
               return;
             }
 
-            const { data: found } = await github.rest.search.issuesAndPullRequests({
-              q: [
-                `repo:${owner}/${repo}`,
-                'is:issue',
-                'is:open',
-                'in:title "Dependency Dashboard"',
-                'author:app/renovate',
-              ].join(' '),
-            });
-            const number = found.items[0]?.number;
-            if (!number) {
+            const dashboard = await findDashboard();
+            if (!dashboard) {
               core.warning('No open Renovate Dependency Dashboard issue found.');
               return;
             }
-
-            const { data: dashboard } = await github.rest.issues.get({
-              owner,
-              repo,
-              issue_number: number,
-            });
             if (!dashboard.body?.includes(UNTICKED)) {
-              core.info(`The run-again box on #${number} is already ticked.`);
+              core.info(`The run-again box on #${dashboard.number} is already ticked.`);
               return;
             }
 
             await github.rest.issues.update({
               owner,
               repo,
-              issue_number: number,
+              issue_number: dashboard.number,
               body: dashboard.body.replace(UNTICKED, TICKED),
             });
-            core.notice(`#${pull.number} passed its required checks; ticked the run-again box on #${number}.`);
+            core.notice(
+              `#${pull.number} passed its required checks; ` +
+                `ticked the run-again box on #${dashboard.number}.`,
+            );
