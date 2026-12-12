@@ -249,8 +249,8 @@ importers:
         specifier: 3.1.1
         version: 3.1.1
       firebase-admin:
-        specifier: 14.5.1
-        version: 14.5.1(@firebase/app@0.16.7)(supports-color@7.2.0)
+        specifier: 14.6.0
+        version: 14.6.0(@firebase/app@0.16.7)(supports-color@7.2.0)
       hono:
         specifier: 4.13.24
         version: 4.13.24
@@ -4687,8 +4687,8 @@ packages:
     resolution: {integrity: sha512-78/PXT1wlLLDgTzDs7sjq9hzz0vXD+zn+7wypEe4fXQxCmdmqfGsEPQxmiCSQI3ajFV91bVSsvNtrJRiW6nGng==}
     engines: {node: '>=10'}
 
-  firebase-admin@14.5.1:
-    resolution: {integrity: sha512-3NSWRREeFCET2tyiOd0ENvRFdagi9voBRGCiNbGSIRbwuMJh2Eh/dcmItNWd82rcqd+fyW5/77/oZOZxC27/sA==}
+  firebase-admin@14.6.0:
+    resolution: {integrity: sha512-ebV0K7ElEqfFzFylxLKOmWSW+a6uf/pw2nFApMn0rBt3UepC2sQ+HK+WDkkHk78kW8p2gdTa8DtEWSNgHMGebQ==}
     engines: {node: '>=22'}
 
   firebase-tools@15.38.1:
@@ -11733,7 +11733,7 @@ snapshots:
       locate-path: 6.0.0
       path-exists: 4.0.0
 
-  firebase-admin@14.5.1(@firebase/app@0.16.7)(supports-color@7.2.0):
+  firebase-admin@14.6.0(@firebase/app@0.16.7)(supports-color@7.2.0):
     dependencies:
       '@fastify/busboy': 3.2.6
       '@firebase/database-compat': 2.1.8(@firebase/app@0.16.7)
