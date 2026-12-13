@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@firebase/app": "0.16.8",
-    "@firebase/auth": "1.13.11",
+    "@firebase/auth": "1.13.12",
     "@genshin/collection-json": "workspace:*",
     "@genshin/domain": "workspace:*",
     "@genshin/game-data": "workspace:*",
