@@ -25,7 +25,7 @@
     "@genshin/eslint-config": "workspace:*",
     "@genshin/tsconfig": "workspace:*",
     "@genshin/vitest-config": "workspace:*",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
