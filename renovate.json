@@ -125,12 +125,6 @@
       "enabled": false
     },
     {
-      "description": "Keep deploy-cloudrun majors manual: it has no dry-run mode, so no required check can exercise it before it deploys",
-      "matchPackageNames": ["google-github-actions/deploy-cloudrun"],
-      "matchUpdateTypes": ["major"],
-      "automerge": false
-    },
-    {
       "description": "Hold Terraform version updates, which include bootstrap. Matching by name holds every pin, even one that clears the release-age wait first",
       "matchPackageNames": ["hashicorp/terraform"],
       "automerge": false
