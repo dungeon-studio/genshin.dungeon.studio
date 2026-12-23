@@ -17,7 +17,7 @@ jobs:
     name: Request a Renovate run
     # A SHA-pinned reusable workflow can't be wrapped.
     # yamllint disable-line rule:line-length
-    uses: alunduil/renovate-config/.github/workflows/request-renovate-run.yml@788f0e2e48014ec918e3c2424e8e4b5d48561e14 # main
+    uses: alunduil/renovate-config/.github/workflows/request-renovate-run.yml@ecc7688ea07a3dd5b45d4ddda3b1e20d145ab037 # main
     permissions:
       checks: read
       issues: write
