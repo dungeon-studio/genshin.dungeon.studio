@@ -2,15 +2,18 @@
 # SPDX-FileCopyrightText: 2026 Alex Brandt <alunduil@gmail.com>
 # SPDX-License-Identifier: MIT
 
-# Fails if a Renovate update would automerge and its plan changes resources.
+# Fails if a Renovate update would automerge and its plan changes resources in a
+# way the base commit's plan doesn't.
 # The admin's approval of the head commit makes the check pass. Nobody can
 # bypass the ruleset that requires it.
 #
-# Usage: check-dependency-plan.sh <pull-request-json> <reviews-json> <plan-json>
+# Usage: check-dependency-plan.sh <pull-request-json> <reviews-json> <plan-json> <base-plan-json>
 #
 # <pull-request-json> is the response to GET /repos/{owner}/{repo}/pulls/{number}.
 # <reviews-json> is every review from GET .../pulls/{number}/reviews, in one array.
 # <plan-json> is the output of terraform show -json.
+# <base-plan-json> is the same for the base commit. If it's missing or empty,
+# every change counts.
 
 set -euo pipefail
 set -x
@@ -21,15 +24,36 @@ readonly admin=alunduil
 readonly pull_request="$1"
 readonly reviews="$2"
 readonly plan="$3"
+readonly base_plan="$4"
 
-# Every query starts with `input` because jq succeeds on an empty file without
-# it.
+# The queries below start with `input` because jq succeeds on an empty file
+# without it.
 
-# A plan can list data sources to read, and reading changes nothing.
-count_changes() {
-  jq -n 'input | [.resource_changes[]
-    | select(.mode != "data" and .change.actions != ["no-op"])]
-    | length' "$plan"
+# Counts the changes that the base plan doesn't contain. Plans hold secrets in
+# the clear, so only the count may leave jq: set -x would log anything more.
+#
+# A plan can list data sources to read, and reading changes nothing. Terraform
+# omits resource_changes for a configuration without resources, so
+# format_version tells that plan from an unreadable one.
+#
+# A provider update that adds an attribute to a resource's schema adds it to the
+# plan as null or empty, so dropping those leaves an unchanged resource equal
+# under both provider versions.
+count_new_changes() {
+  local base=/dev/null
+  if [[ -e "$base_plan" ]]; then
+    base="$base_plan"
+  fi
+
+  jq -n --slurpfile plan "$plan" --slurpfile base "$base" '
+    def changes: if .format_version == null then error("not a plan") else . end
+      | [.resource_changes[]?
+      | select(.mode != "data" and .change.actions != ["no-op"])
+      | {address, deposed, change}
+      | walk(if type == "object"
+          then with_entries(select(.value | IN(null, [], {}) | not))
+          else . end)];
+    ($plan[0] | changes) - [$base[] | changes[]] | length'
 }
 
 # The body quotes upstream release notes, which could contain the Disabled
@@ -50,7 +74,7 @@ is_approved() {
 }
 
 # set -e misses a command that fails inside [[ ]].
-changes=$(count_changes)
+changes=$(count_new_changes)
 
 if [[ "$changes" == 0 ]]; then
   exit 0

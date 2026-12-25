@@ -552,6 +552,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Reaches the base: the first parent of the pull request's merge commit.
+          fetch-depth: 2
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
@@ -623,6 +625,27 @@ jobs:
 
             await github.rest.issues.createComment({ ...issue, body });
 
+      # Staging applies only from release/*, so its plan can show changes that
+      # are already on the base. This plan lets the next step ignore them.
+      #
+      # A Terraform version update can't plan the base, which pins the old
+      # version. The next step then counts every change.
+      - name: Plan the base commit
+        if: >-
+          github.event.pull_request.user.login == 'renovate[bot]' &&
+          needs.terraform-changes.outputs.planned-configurations == 'true'
+        continue-on-error: true
+        working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
+        env:
+          BASE: ${{ runner.temp }}/base
+          ENVIRONMENT: ${{ matrix.environment }}
+        run: |
+          git worktree add --detach "${BASE}" HEAD^1
+          base_configuration="${BASE}/infrastructure/terraform/environments/${ENVIRONMENT}"
+          terraform -chdir="${base_configuration}" init
+          terraform -chdir="${base_configuration}" plan -lock=false -no-color -out=tfplan
+          terraform -chdir="${base_configuration}" show -json tfplan > base-plan.json
+
       # Keep this after the comment so a failure still shows the plan. Merging
       # a change to the plan job alone applies nothing, so the step skips it.
       #
@@ -641,7 +664,7 @@ jobs:
           gh api --paginate "${PULL_REQUEST}/reviews" | jq -s 'add' > reviews.json
           terraform show -json tfplan > plan.json
           "${GITHUB_WORKSPACE}/scripts/check-dependency-plan.sh" \
-            pull_request.json reviews.json plan.json
+            pull_request.json reviews.json plan.json base-plan.json
 
   # The matrix reports one context per environment and none when it skips, so a
   # ruleset requires this job instead. It needs change detection too, so a
