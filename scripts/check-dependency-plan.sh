@@ -31,14 +31,6 @@ readonly base_plan="$4"
 
 # Counts the changes that the base plan doesn't contain. Plans hold secrets in
 # the clear, so only the count may leave jq: set -x would log anything more.
-#
-# A plan can list data sources to read, and reading changes nothing. Terraform
-# omits resource_changes for a configuration without resources, so
-# format_version tells that plan from an unreadable one.
-#
-# A provider update that adds an attribute to a resource's schema adds it to the
-# plan as null or empty, so dropping those leaves an unchanged resource equal
-# under both provider versions.
 count_new_changes() {
   local base=/dev/null
   if [[ -e "$base_plan" ]]; then
@@ -46,13 +38,30 @@ count_new_changes() {
   fi
 
   jq -n --slurpfile plan "$plan" --slurpfile base "$base" '
-    def changes: if .format_version == null then error("not a plan") else . end
-      | [.resource_changes[]?
-      | select(.mode != "data" and .change.actions != ["no-op"])
-      | {address, deposed, change}
-      | walk(if type == "object"
-          then with_entries(select(.value | IN(null, [], {}) | not))
-          else . end)];
+    # Terraform omits resource_changes for a configuration without resources,
+    # so format_version tells that plan from an unreadable one.
+    def resource_changes:
+      if .format_version == null then error("not a plan") else . end
+      | .resource_changes[]?;
+
+    # A plan can list data sources to read, and reading changes nothing.
+    def changes_resource:
+      .mode != "data" and .change.actions != ["no-op"];
+
+    # A provider update that adds an attribute to a schema adds it to the plan
+    # as null or empty. Without those, an unchanged resource is equal under both
+    # provider versions.
+    def drop_empty_attributes:
+      walk(if type == "object"
+        then with_entries(select(.value | IN(null, [], {}) | not))
+        else . end);
+
+    def changes:
+      [resource_changes
+        | select(changes_resource)
+        | {address, deposed, change}
+        | drop_empty_attributes];
+
     ($plan[0] | changes) - [$base[] | changes[]] | length'
 }
 
@@ -74,9 +83,9 @@ is_approved() {
 }
 
 # set -e misses a command that fails inside [[ ]].
-changes=$(count_new_changes)
+new_changes=$(count_new_changes)
 
-if [[ "$changes" == 0 ]]; then
+if [[ "$new_changes" == 0 ]]; then
   exit 0
 fi
 

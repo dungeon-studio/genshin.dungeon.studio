@@ -548,6 +548,15 @@ jobs:
       matrix:
         environment: [core, dev, staging]
 
+    # Merging a change to the plan job alone applies nothing, so it isn't
+    # checked.
+    env:
+      CHECK_UPDATE: >-
+        ${{
+          github.event.pull_request.user.login == 'renovate[bot]' &&
+          needs.terraform-changes.outputs.planned-configurations == 'true'
+        }}
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -631,30 +640,24 @@ jobs:
       # A Terraform version update can't plan the base, which pins the old
       # version. The next step then counts every change.
       - name: Plan the base commit
-        if: >-
-          github.event.pull_request.user.login == 'renovate[bot]' &&
-          needs.terraform-changes.outputs.planned-configurations == 'true'
+        if: env.CHECK_UPDATE == 'true'
         continue-on-error: true
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
         env:
           BASE: ${{ runner.temp }}/base
-          ENVIRONMENT: ${{ matrix.environment }}
+          BASE_CONFIGURATION: ${{ runner.temp }}/base/infrastructure/terraform/environments/${{ matrix.environment }}
         run: |
           git worktree add --detach "${BASE}" HEAD^1
-          base_configuration="${BASE}/infrastructure/terraform/environments/${ENVIRONMENT}"
-          terraform -chdir="${base_configuration}" init
-          terraform -chdir="${base_configuration}" plan -lock=false -no-color -out=tfplan
-          terraform -chdir="${base_configuration}" show -json tfplan > base-plan.json
+          terraform -chdir="${BASE_CONFIGURATION}" init
+          terraform -chdir="${BASE_CONFIGURATION}" plan -lock=false -no-color -out=tfplan
+          terraform -chdir="${BASE_CONFIGURATION}" show -json tfplan > base-plan.json
 
-      # Keep this after the comment so a failure still shows the plan. Merging
-      # a change to the plan job alone applies nothing, so the step skips it.
+      # Keep this after the comment so a failure still shows the plan.
       #
       # The event's copy of the pull request goes stale: Renovate edits the
       # body after it pushes, and a re-run reuses the original event.
       - name: Fail an automerging update whose plan changes resources
-        if: >-
-          github.event.pull_request.user.login == 'renovate[bot]' &&
-          needs.terraform-changes.outputs.planned-configurations == 'true'
+        if: env.CHECK_UPDATE == 'true'
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
         env:
           GH_TOKEN: ${{ github.token }}
