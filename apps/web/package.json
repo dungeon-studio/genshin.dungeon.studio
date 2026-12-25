@@ -35,7 +35,7 @@
     "react-router-dom": "7.18.8",
     "sonner": "2.0.8",
     "tailwind-merge": "3.7.3",
-    "zustand": "5.1.0"
+    "zustand": "5.1.1"
   },
   "devDependencies": {
     "@codecov/vite-plugin": "2.0.1",
