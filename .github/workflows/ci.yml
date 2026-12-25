@@ -628,8 +628,12 @@ jobs:
       #
       # The event's copy of the pull request goes stale: Renovate edits the
       # body after it pushes, and a re-run reuses the original event.
+      #
+      # Merging to develop doesn't apply staging, and its plan includes every
+      # change since the last release.
       - name: Fail an automerging update whose plan changes resources
         if: >-
+          matrix.environment != 'staging' &&
           github.event.pull_request.user.login == 'renovate[bot]' &&
           needs.terraform-changes.outputs.planned-configurations == 'true'
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}

@@ -40,7 +40,10 @@ last revert the other's records.
 ## Renovate updates
 
 `Plan infrastructure` fails if Renovate would merge an update that changes a
-resource. To merge the update:
+resource in `core` or `dev`. The next release applies the update to `staging`
+without this check.
+
+To merge a failed update:
 
 1. Read the plan comment.
 2. Approve the pull request. A new commit needs a new approval.
