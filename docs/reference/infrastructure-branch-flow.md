@@ -41,7 +41,9 @@ last revert the other's records.
 
 `Plan infrastructure` fails if Renovate would merge an update that changes a
 resource. Changes already waiting on the base branch, such as unreleased
-`staging` changes, don't count. To merge the update:
+`staging` changes, don't count.
+
+To merge a failed update:
 
 1. Read the plan comment.
 2. Approve the pull request. A new commit needs a new approval.

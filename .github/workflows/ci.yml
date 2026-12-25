@@ -548,8 +548,8 @@ jobs:
       matrix:
         environment: [core, dev, staging]
 
-    # Merging a change to the plan job alone applies nothing, so it isn't
-    # checked.
+    # This job also runs when only its own files change. Merging those applies
+    # nothing.
     env:
       CHECK_UPDATE: >-
         ${{
@@ -634,11 +634,11 @@ jobs:
 
             await github.rest.issues.createComment({ ...issue, body });
 
-      # Staging applies only from release/*, so its plan can show changes that
-      # are already on the base. This plan lets the next step ignore them.
+      # Staging applies only from release/*, so its plan can include changes
+      # that are already on the base. The next step ignores them.
       #
-      # A Terraform version update can't plan the base, which pins the old
-      # version. The next step then counts every change.
+      # This step fails on a Terraform version update, because the base pins the
+      # old version. The next step then counts every change.
       - name: Plan the base commit
         if: env.CHECK_UPDATE == 'true'
         continue-on-error: true
@@ -652,11 +652,11 @@ jobs:
           terraform -chdir="${BASE_CONFIGURATION}" plan -lock=false -no-color -out=tfplan
           terraform -chdir="${BASE_CONFIGURATION}" show -json tfplan > base-plan.json
 
-      # Keep this after the comment so a failure still shows the plan.
+      # Keep this after the plan comment, so that a failed job still posts it.
       #
       # The event's copy of the pull request goes stale: Renovate edits the
       # body after it pushes, and a re-run reuses the original event.
-      - name: Fail an automerging update whose plan changes resources
+      - name: Fail an automerging update that changes resources
         if: env.CHECK_UPDATE == 'true'
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
         env:

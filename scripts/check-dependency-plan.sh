@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Alex Brandt <alunduil@gmail.com>
 # SPDX-License-Identifier: MIT
 
-# Fails if a Renovate update would automerge and its plan changes resources in a
-# way the base commit's plan doesn't.
+# Fails if a Renovate update would automerge and causes resource changes. A
+# change that the base commit's plan also contains doesn't count.
 # The admin's approval of the head commit makes the check pass. Nobody can
 # bypass the ruleset that requires it.
 #
@@ -26,11 +26,11 @@ readonly reviews="$2"
 readonly plan="$3"
 readonly base_plan="$4"
 
-# The queries below start with `input` because jq succeeds on an empty file
-# without it.
+# jq succeeds on an empty file unless the query reads `input`, so the queries
+# below start with it.
 
-# Counts the changes that the base plan doesn't contain. Plans hold secrets in
-# the clear, so only the count may leave jq: set -x would log anything more.
+# Plans contain unredacted secrets, and set -x logs every value the shell
+# handles, so only the count may leave jq.
 count_new_changes() {
   local base=/dev/null
   if [[ -e "$base_plan" ]]; then
@@ -38,19 +38,18 @@ count_new_changes() {
   fi
 
   jq -n --slurpfile plan "$plan" --slurpfile base "$base" '
-    # Terraform omits resource_changes for a configuration without resources,
-    # so format_version tells that plan from an unreadable one.
+    # Terraform omits resource_changes when a configuration has no resources.
+    # Every readable plan has a format_version.
     def resource_changes:
       if .format_version == null then error("not a plan") else . end
       | .resource_changes[]?;
 
-    # A plan can list data sources to read, and reading changes nothing.
+    # Terraform only reads data sources.
     def changes_resource:
       .mode != "data" and .change.actions != ["no-op"];
 
-    # A provider update that adds an attribute to a schema adds it to the plan
-    # as null or empty. Without those, an unchanged resource is equal under both
-    # provider versions.
+    # When a provider update adds an attribute to a schema, the plan shows it as
+    # null or empty, even on an unchanged resource.
     def drop_empty_attributes:
       walk(if type == "object"
         then with_entries(select(.value | IN(null, [], {}) | not))
