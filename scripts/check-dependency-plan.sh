@@ -44,7 +44,7 @@ count_new_changes() {
       if .format_version == null then error("not a plan") else . end
       | .resource_changes[]?;
 
-    # Terraform only reads data sources.
+    # Terraform reads data sources and never changes them.
     def changes_resource:
       .mode != "data" and .change.actions != ["no-op"];
 
