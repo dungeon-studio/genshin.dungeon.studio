@@ -2,18 +2,15 @@
 # SPDX-FileCopyrightText: 2026 Alex Brandt <alunduil@gmail.com>
 # SPDX-License-Identifier: MIT
 
-# Fails if a Renovate update would automerge and causes resource changes. A
-# change that the base commit's plan also contains doesn't count.
+# Fails if a Renovate update would automerge and its plan changes resources.
 # The admin's approval of the head commit makes the check pass. Nobody can
 # bypass the ruleset that requires it.
 #
-# Usage: check-dependency-plan.sh <pull-request-json> <reviews-json> <plan-json> <base-plan-json>
+# Usage: check-dependency-plan.sh <pull-request-json> <reviews-json> <plan-json>
 #
 # <pull-request-json> is the response to GET /repos/{owner}/{repo}/pulls/{number}.
 # <reviews-json> is every review from GET .../pulls/{number}/reviews, in one array.
 # <plan-json> is the output of terraform show -json.
-# <base-plan-json> is the same for the base commit. If it's missing or empty,
-# every change counts.
 
 set -euo pipefail
 set -x
@@ -24,44 +21,15 @@ readonly admin=alunduil
 readonly pull_request="$1"
 readonly reviews="$2"
 readonly plan="$3"
-readonly base_plan="$4"
 
-# jq succeeds on an empty file unless the query reads `input`, so the queries
-# below start with it.
+# Every query starts with `input` because jq succeeds on an empty file without
+# it.
 
-# Plans contain unredacted secrets, and set -x logs every value the shell
-# handles, so only the count may leave jq.
-count_new_changes() {
-  local base=/dev/null
-  if [[ -e "$base_plan" ]]; then
-    base="$base_plan"
-  fi
-
-  jq -n --slurpfile plan "$plan" --slurpfile base "$base" '
-    # Terraform omits resource_changes when a configuration has no resources.
-    # Every readable plan has a format_version.
-    def resource_changes:
-      if .format_version == null then error("not a plan") else . end
-      | .resource_changes[]?;
-
-    # Terraform reads data sources and never changes them.
-    def changes_resource:
-      .mode != "data" and .change.actions != ["no-op"];
-
-    # When a provider update adds an attribute to a schema, the plan shows it as
-    # null or empty, even on an unchanged resource.
-    def drop_empty_attributes:
-      walk(if type == "object"
-        then with_entries(select(.value | IN(null, [], {}) | not))
-        else . end);
-
-    def changes:
-      [resource_changes
-        | select(changes_resource)
-        | {address, deposed, change}
-        | drop_empty_attributes];
-
-    ($plan[0] | changes) - [$base[] | changes[]] | length'
+# A plan can list data sources to read, and reading changes nothing.
+count_changes() {
+  jq -n 'input | [.resource_changes[]
+    | select(.mode != "data" and .change.actions != ["no-op"])]
+    | length' "$plan"
 }
 
 # The body quotes upstream release notes, which could contain the Disabled
@@ -82,9 +50,9 @@ is_approved() {
 }
 
 # set -e misses a command that fails inside [[ ]].
-new_changes=$(count_new_changes)
+changes=$(count_changes)
 
-if [[ "$new_changes" == 0 ]]; then
+if [[ "$changes" == 0 ]]; then
   exit 0
 fi
 
