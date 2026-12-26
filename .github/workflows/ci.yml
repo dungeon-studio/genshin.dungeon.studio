@@ -629,8 +629,9 @@ jobs:
 
             await github.rest.issues.createComment({ ...issue, body });
 
-      # A plan can list data sources to read, and reading changes nothing. jq
-      # succeeds on empty input unless the query starts with `input`.
+      # A plan can list data sources to read, and reading changes nothing. A
+      # configuration without resources has no resource_changes. jq succeeds on
+      # empty input unless the query starts with `input`.
       - name: Report whether the plan changes resources
         id: changes
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
@@ -638,7 +639,7 @@ jobs:
           ENVIRONMENT: ${{ matrix.environment }}
         run: |
           changes="$(terraform show -json tfplan | jq -n 'input
-            | any(.resource_changes[];
+            | any(.resource_changes // [] | .[];
                 .mode != "data" and .change.actions != ["no-op"])')"
           echo "${ENVIRONMENT}=${changes}" >> "$GITHUB_OUTPUT"
 
