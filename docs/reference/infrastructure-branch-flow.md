@@ -39,17 +39,17 @@ last revert the other's records.
 
 ## Renovate updates
 
-`Plan infrastructure` fails if Renovate would merge an update that changes a
-resource in `core` or `dev`. The next release applies the update to `staging`
-without this check.
+`Approve Terraform changes in dependency updates` waits for the admin when an
+update changes a resource in `core` or `dev`. The next release applies the
+update to `staging` without this check.
 
-To merge a failed update:
+To approve a waiting update:
 
-1. Read the plan comment.
-2. Approve the pull request. A new commit needs a new approval.
-3. Re-run the failed jobs.
+1. Read the plan comments for `core` and `dev`.
+2. Open the workflow run and select **Review deployments**.
+3. Approve `terraform-plan-changes`. A new commit needs a new approval.
 
-Merge these updates by hand:
+Renovate merges an approved update, with these exceptions to merge by hand:
 
 - Provider updates in `bootstrap/` and `environments/prod/`, which CI doesn't plan
 - Terraform version updates, which include `bootstrap/`
