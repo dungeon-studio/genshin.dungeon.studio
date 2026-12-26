@@ -839,8 +839,8 @@ jobs:
 
   # A step skips the expensive devcontainer build unless an input changed, so
   # the check still reports on every pull request and a ruleset can require
-  # it. The inputs are the files the image build and smoke test read, plus the
-  # workflow and actions that run them.
+  # it. The inputs define the image, the hooks, and the smoke test, along with
+  # the workflow and actions that run them.
   # `package.json` pins the package manager, engines, and firebase-tools;
   # `tools/e2e/package.json` pins the Playwright browsers.
   toolchain:

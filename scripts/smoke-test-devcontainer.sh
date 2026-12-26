@@ -2,9 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Alex Brandt <alunduil@gmail.com>
 # SPDX-License-Identifier: MIT
 
-# Check, from inside the devcontainer, that a contributor can run the hooks and
-# commit with the container's tools. Tests the checked-out commit, not
-# uncommitted changes.
+# Confirm that a contributor can work in the devcontainer. Run this inside the
+# container. It tests HEAD, not uncommitted changes.
 
 set -euo pipefail
 set -x
@@ -16,8 +15,7 @@ cd "$REPO_ROOT"
 # shellcheck source=../.devcontainer/lib.sh
 source .devcontainer/lib.sh
 
-# A clone keeps the hooks and the commit away from the caller's branches and
-# files.
+# A clone protects the caller's branches and files from the hooks and the commit.
 enter_scratch_clone() {
   step "Preparing a scratch clone"
 
