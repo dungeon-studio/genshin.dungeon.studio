@@ -46,10 +46,10 @@ update to `staging` without this check.
 To approve a waiting update:
 
 1. Read the plan comments for `core` and `dev`.
-2. Open the workflow run, select **Review deployments**, and approve
-   `terraform-plan-changes`. A new commit needs a new approval.
+2. Open the workflow run and select **Review deployments**.
+3. Approve `terraform-plan-changes`. A new commit needs a new approval.
 
-Renovate then merges the update, except for these, which you merge by hand:
+Renovate merges an approved update, with these exceptions to merge by hand:
 
 - Provider updates in `bootstrap/` and `environments/prod/`, which CI doesn't plan
 - Terraform version updates, which include `bootstrap/`

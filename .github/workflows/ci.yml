@@ -542,9 +542,8 @@ jobs:
       id-token: write
       pull-requests: write
 
-    # Each environment sets its own output, because runs that share one
-    # overwrite each other. Staging has none: merging to develop doesn't apply
-    # it, and its plan includes every change since the last release.
+    # Matrix runs overwrite a shared output, so each environment has its own.
+    # Staging has none because merging to develop doesn't apply it.
     outputs:
       changes-core: ${{ steps.changes.outputs.core }}
       changes-dev: ${{ steps.changes.outputs.dev }}
@@ -629,10 +628,10 @@ jobs:
 
             await github.rest.issues.createComment({ ...issue, body });
 
-      # A plan can list data sources to read, and reading changes nothing. A
-      # configuration without resources has no resource_changes. jq succeeds on
-      # empty input unless the query starts with `input`.
-      - name: Report whether the plan changes resources
+      # Terraform lists data source reads as changes, and omits
+      # resource_changes for a configuration without resources. Without
+      # `input`, jq would accept the empty output of a failed `terraform show`.
+      - name: Detect resource changes in the plan
         id: changes
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
         env:
@@ -643,13 +642,11 @@ jobs:
                 .mode != "data" and .change.actions != ["no-op"])')"
           echo "${ENVIRONMENT}=${changes}" >> "$GITHUB_OUTPUT"
 
-  # Renovate can merge without review, and merging applies the plan. The admin
-  # must therefore approve a dependency update whose plan changes a resource.
-  # Each push needs a new approval.
+  # Renovate can merge without review, and a merge applies the plan, so the
+  # admin approves resource changes here first. Editing only the plan job
+  # applies nothing and needs no approval.
   #
-  # Merging a change to the plan job alone applies nothing, so it needs no
-  # approval. The condition tests for 'false' so that the job still waits if a
-  # plan sets no output.
+  # A missing output must not skip the approval, hence `!= 'false'`.
   approve-terraform-changes:
     name: Approve Terraform changes in dependency updates
     needs: [terraform-changes, terraform-plan]
