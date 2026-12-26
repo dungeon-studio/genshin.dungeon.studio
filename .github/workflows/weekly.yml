@@ -75,7 +75,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build the image and verify its toolchain
+      - name: Build the image and smoke-test it
         id: build
         continue-on-error: true
         uses: ./.github/actions/build-devcontainer
@@ -86,7 +86,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           cat > devcontainer-report.md <<EOF
-          The scheduled devcontainer build failed on \`${GITHUB_SHA}\`.
+          The scheduled devcontainer build or smoke test failed on \`${GITHUB_SHA}\`.
 
           \`Verify toolchain\` builds every change to the image's inputs, so
           the likely cause is upstream drift. See [the run](${RUN_URL}).

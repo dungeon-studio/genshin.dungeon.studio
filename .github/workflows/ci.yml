@@ -318,10 +318,6 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
 
-    env:
-      # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.+)$
-      TRIVY_VERSION: '0.77.0'
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -331,15 +327,7 @@ jobs:
       # Hooks call terraform, lychee, and trivy from PATH.
       - uses: ./.github/actions/setup-node-pnpm
         with:
-          tools: terraform github:lycheeverse/lychee
-
-      - name: Install Trivy
-        run: |
-          set -euo pipefail
-          TRIVY_URL=https://github.com/aquasecurity/trivy/releases/download
-          curl -fsSL \
-            "${TRIVY_URL}/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
-            | sudo tar -xz -C /usr/local/bin trivy
+          tools: terraform trivy github:lycheeverse/lychee
 
       - name: Run hooks
         uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
@@ -851,8 +839,8 @@ jobs:
 
   # A step skips the expensive devcontainer build unless an input changed, so
   # the check still reports on every pull request and a ruleset can require
-  # it. The inputs are the files the image build reads, plus the workflow and
-  # actions that run it.
+  # it. The inputs define the image, the hooks, and the smoke test, along with
+  # the workflow and actions that run them.
   # `package.json` pins the package manager, engines, and firebase-tools;
   # `tools/e2e/package.json` pins the Playwright browsers.
   toolchain:
@@ -875,15 +863,17 @@ jobs:
         with:
           paths: |
             .devcontainer
+            .pre-commit-config.yaml
             mise.toml
             mise.lock
             package.json
+            scripts/smoke-test-devcontainer.sh
             tools/e2e/package.json
             .github/actions/build-devcontainer
             .github/actions/diff-against-base
             .github/workflows/ci.yml
 
-      - name: Build the image and verify its toolchain
+      - name: Build the image and smoke-test it
         if: steps.diff.outputs.changed == 'true'
         uses: ./.github/actions/build-devcontainer
 
