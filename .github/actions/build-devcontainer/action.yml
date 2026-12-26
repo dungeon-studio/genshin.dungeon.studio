@@ -16,6 +16,4 @@ runs:
       with:
         imageName: genshin-planner-devcontainer
         push: never
-        # Starting the container runs postCreateCommand.sh, which verifies the
-        # toolchain before this script runs.
         runCmd: scripts/smoke-test-devcontainer.sh

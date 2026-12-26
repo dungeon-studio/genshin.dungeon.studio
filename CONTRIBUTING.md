@@ -13,7 +13,7 @@ Thank you for your interest in contributing. This project is a team building com
 2. Click **"Reopen in Container"** when prompted. DevContainers extension required.
 3. Wait for container setup to finish
 
-To check the container, run `scripts/smoke-test-devcontainer.sh` inside it. The script passes when every `mise.toml` tool is installed, the pre-commit hooks pass on every file, and a commit succeeds in a scratch clone. It tests your latest commit, not uncommitted changes. CI runs it weekly and on pull requests that change the container's inputs.
+To check the container, run `scripts/smoke-test-devcontainer.sh` inside it. The script passes when every tool the container provides is installed, the pre-commit hooks pass on every file, and a commit succeeds in a scratch clone. It tests your latest commit, not uncommitted changes. CI runs it weekly and on pull requests that change the container's inputs.
 
 Without DevContainers, follow the [Manual Setup Guide](docs/how-tos/manual-setup.md) instead.
 
