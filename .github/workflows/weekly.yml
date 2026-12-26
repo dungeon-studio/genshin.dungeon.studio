@@ -75,7 +75,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build the image and verify its toolchain
+      - name: Build the image and smoke-test it
         id: build
         continue-on-error: true
         uses: ./.github/actions/build-devcontainer

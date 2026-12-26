@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 name: Build the devcontainer
-description: Build the devcontainer image and verify its toolchain
+description: Build the devcontainer image and smoke-test it from inside
 
 # Project-wide checks belong in .pre-commit-config.yaml.
 
@@ -11,11 +11,11 @@ runs:
   using: composite
 
   steps:
-    - name: Build the image and verify its toolchain
+    - name: Build the image and smoke-test it
       uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
       with:
         imageName: genshin-planner-devcontainer
         push: never
-        # The action starts the container only when runCmd is set. Starting
-        # it runs postCreateCommand.sh, which verifies the toolchain.
-        runCmd: 'true'
+        # Starting the container runs postCreateCommand.sh, which verifies the
+        # toolchain before this script runs.
+        runCmd: scripts/smoke-test-devcontainer.sh
