@@ -515,7 +515,6 @@ jobs:
         uses: ./.github/actions/diff-against-base
         with:
           paths: |
-            scripts/check-dependency-plan.sh
             .github/actions/diff-against-base
             .github/workflows/ci.yml
 
@@ -542,6 +541,13 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
+
+    # Each environment sets its own output, because runs that share one
+    # overwrite each other. Staging has none: merging to develop doesn't apply
+    # it, and its plan includes every change since the last release.
+    outputs:
+      changes-core: ${{ steps.changes.outputs.core }}
+      changes-dev: ${{ steps.changes.outputs.dev }}
 
     strategy:
       fail-fast: false
@@ -623,29 +629,59 @@ jobs:
 
             await github.rest.issues.createComment({ ...issue, body });
 
-      # Keep this after the comment so a failure still shows the plan. Merging
-      # a change to the plan job alone applies nothing, so the step skips it.
-      #
-      # The event's copy of the pull request goes stale: Renovate edits the
-      # body after it pushes, and a re-run reuses the original event.
-      #
-      # Merging to develop doesn't apply staging, and its plan includes every
-      # change since the last release.
-      - name: Fail an automerging update whose plan changes resources
-        if: >-
-          matrix.environment != 'staging' &&
-          github.event.pull_request.user.login == 'renovate[bot]' &&
-          needs.terraform-changes.outputs.planned-configurations == 'true'
+      # A plan can list data sources to read, and reading changes nothing. jq
+      # succeeds on empty input unless the query starts with `input`.
+      - name: Report whether the plan changes resources
+        id: changes
         working-directory: infrastructure/terraform/environments/${{ matrix.environment }}
         env:
-          GH_TOKEN: ${{ github.token }}
-          PULL_REQUEST: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+          ENVIRONMENT: ${{ matrix.environment }}
         run: |
-          gh api "${PULL_REQUEST}" > pull_request.json
-          gh api --paginate "${PULL_REQUEST}/reviews" | jq -s 'add' > reviews.json
-          terraform show -json tfplan > plan.json
-          "${GITHUB_WORKSPACE}/scripts/check-dependency-plan.sh" \
-            pull_request.json reviews.json plan.json
+          changes="$(terraform show -json tfplan | jq -n 'input
+            | any(.resource_changes[];
+                .mode != "data" and .change.actions != ["no-op"])')"
+          echo "${ENVIRONMENT}=${changes}" >> "$GITHUB_OUTPUT"
+
+  # Renovate can merge without review, and merging applies the plan. The admin
+  # must therefore approve a dependency update whose plan changes a resource.
+  # Each push needs a new approval.
+  #
+  # Merging a change to the plan job alone applies nothing, so it needs no
+  # approval. The condition tests for 'false' so that the job still waits if a
+  # plan sets no output.
+  approve-terraform-changes:
+    name: Approve Terraform changes in dependency updates
+    needs: [terraform-changes, terraform-plan]
+    if: >-
+      needs.terraform-changes.outputs.planned-configurations == 'true' && (
+        needs.terraform-plan.outputs.changes-core != 'false' ||
+        needs.terraform-plan.outputs.changes-dev != 'false'
+      ) && (
+        github.event.pull_request.user.login == 'renovate[bot]' ||
+        contains(github.event.pull_request.labels.*.name, 'dependencies')
+      )
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment: &approval-environment terraform-plan-changes
+    permissions:
+      actions: read
+
+    steps:
+      # If the environment doesn't exist, GitHub creates it without reviewers
+      # and starts this job unapproved.
+      - name: Check that a reviewer approved the Terraform changes
+        env:
+          ENVIRONMENT: *approval-environment
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          approved="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/approvals" \
+            --jq 'any(.[]; .state == "approved"
+              and any(.environments[]; .name == env.ENVIRONMENT))')"
+          if [[ ${approved} != true ]]; then
+            echo "::error::No reviewer approved the Terraform changes in this pull request."
+            echo "::notice::Add a required reviewer to the ${ENVIRONMENT} environment, then re-run the failed job."
+            exit 1
+          fi
 
   # The matrix reports one context per environment and none when it skips, so a
   # ruleset requires this job instead. It needs change detection too, so a
