@@ -49,10 +49,7 @@ To approve a waiting update:
 2. Open the workflow run, select **Review deployments**, and approve
    `terraform-plan-changes`. A new commit needs a new approval.
 
-Renovate then merges the update, unless it already leaves that update for you to
-merge by hand.
-
-Merge these updates by hand:
+Renovate then merges the update, except for these, which you merge by hand:
 
 - Provider updates in `bootstrap/` and `environments/prod/`, which CI doesn't plan
 - Terraform version updates, which include `bootstrap/`

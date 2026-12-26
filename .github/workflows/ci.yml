@@ -671,15 +671,15 @@ jobs:
       # and starts this job unapproved.
       - name: Check that a reviewer approved the Terraform changes
         env:
-          ENVIRONMENT: *approval-environment
+          APPROVAL_ENVIRONMENT: *approval-environment
           GH_TOKEN: ${{ github.token }}
         run: |
           approved="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/approvals" \
             --jq 'any(.[]; .state == "approved"
-              and any(.environments[]; .name == env.ENVIRONMENT))')"
+              and any(.environments[]; .name == env.APPROVAL_ENVIRONMENT))')"
           if [[ ${approved} != true ]]; then
             echo "::error::No reviewer approved the Terraform changes in this pull request."
-            echo "::notice::Add a required reviewer to the ${ENVIRONMENT} environment, then re-run the failed job."
+            echo "::notice::Add a required reviewer to the ${APPROVAL_ENVIRONMENT} environment, then re-run the job."
             exit 1
           fi
 
