@@ -3,15 +3,15 @@
 lockfile_version = 3
 
 [[tools."aqua:vale-cli/vale"]]
-version = "3.32.0"
+version = "3.33.2"
 backend = "aqua:vale-cli/vale"
-specifiers = ["3.32.0"]
+specifiers = ["3.33.2"]
 
 [tools."aqua:vale-cli/vale"."platforms.linux-x64"]
-checksum = "sha256:2ef171fe912ba94b3d0c41460920140484704c78d5fcb21207b7279938124252"
+checksum = "sha256:ef04b950da574cc8eda6bc51293e49efae84026a6a8df7928a7f8ca0333af706"
 checksum_source = "mise-versions"
-url = "https://github.com/vale-cli/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz"
-url_api = "https://api.github.com/repos/vale-cli/vale/releases/assets/887423066"
+url = "https://github.com/vale-cli/vale/releases/download/v3.33.2/vale_3.33.2_Linux_64-bit.tar.gz"
+url_api = "https://api.github.com/repos/vale-cli/vale/releases/assets/947049215"
 
 [[tools."github:lycheeverse/lychee"]]
 version = "0.24.2"
