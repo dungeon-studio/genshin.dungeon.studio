@@ -10,7 +10,7 @@ lockfile_platforms = ["linux-x64"]
 "aqua:vale-cli/vale" = "3.33.2"
 # github: for the static musl build, which has no glibc floor. aqua ships
 # only the gnu build.
-"github:lycheeverse/lychee" = { version = "0.24.2", version_prefix = "lychee-v", matching = "musl" }
+"github:lycheeverse/lychee" = { version = "0.25.0", version_prefix = "lychee-v", matching = "musl" }
 java = "temurin-25.0.5.1+2.0.LTS"
 node = "26.15.1"
 # Keep equal to package.json's packageManager, which pnpm and the API image's
