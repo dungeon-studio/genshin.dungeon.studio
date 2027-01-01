@@ -30,6 +30,12 @@
       "minimumReleaseAge": null
     },
     {
+      "description": "Offer only lychee releases that ship the musl build mise.toml matches: mise lock fails on a release without it",
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["lycheeverse/lychee"],
+      "overrideDatasource": "custom.lychee-musl"
+    },
+    {
       "description": "Rebase non-npm updates only on conflict: they leave pnpm-lock.yaml alone, so a merge to develop needn't rerun their CI",
       "matchManagers": ["!npm"],
       "rebaseWhen": "conflicted"
@@ -142,6 +148,13 @@
     }
   ],
   "customDatasources": {
+    "lychee-musl": {
+      "description": "lychee releases that carry the x86_64 musl asset. Versions keep their lychee-v tag prefix for the extractVersion the mise manager derives from version_prefix, which also drops the lychee-lib and nightly tags",
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/lycheeverse/lychee/releases?per_page=100",
+      "transformTemplates": [
+        "{\"sourceUrl\": \"https://github.com/lycheeverse/lychee\", \"releases\": $[$count(assets[name = \"lychee-x86_64-unknown-linux-musl.tar.gz\"]) > 0].{\"version\": tag_name, \"releaseTimestamp\": published_at}}"
+      ]
+    },
     "temurin": {
       "description": "Temurin releases as mise lists them, without the temurin- prefix the mise manager strips: the 25.0.5.1+2 hotfix reads 25.0.5.1+2.0.LTS",
       "defaultRegistryUrlTemplate": "https://api.adoptium.net/v3/info/release_versions?page_size=50&image_type=jdk&project=jdk&release_type=ga&sort_method=DATE&sort_order=DESC",
