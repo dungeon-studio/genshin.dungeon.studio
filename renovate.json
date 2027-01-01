@@ -149,7 +149,7 @@
   ],
   "customDatasources": {
     "lychee-musl": {
-      "description": "lychee releases with an asset whose name contains x86_64-unknown-linux-musl: the musl build mise selects for linux-x64, mise.toml's only lockfile platform. Adding a lockfile platform needs that platform's musl asset in this filter too. Versions keep their lychee-v tag prefix because the mise manager derives extractVersion from version_prefix and drops any version extractVersion doesn't match, the lychee-lib and nightly tags included. Renovate's schema requires releases to be an array, and JSONata returns a single object when one release matches, so brackets wrap the filter",
+      "description": "lychee releases with an asset whose name contains x86_64-unknown-linux-musl: the musl build mise selects for linux-x64, mise.toml's only lockfile platform. Adding a lockfile platform needs that platform's musl asset in this filter too. Versions keep their lychee-v tag prefix because the mise manager derives extractVersion from version_prefix. Renovate drops any version extractVersion doesn't match: without the prefix every release, with it only the lychee-lib and nightly tags. Brackets wrap the filter so releases stays an array when one release matches: JSONata returns a single object then, and Renovate's schema requires an array",
       "defaultRegistryUrlTemplate": "https://api.github.com/repos/lycheeverse/lychee/releases?per_page=100",
       "transformTemplates": [
         "{\"sourceUrl\": \"https://github.com/lycheeverse/lychee\", \"releases\": [$[$count(assets[$contains(name, \"x86_64-unknown-linux-musl\")]) > 0].{\"version\": tag_name, \"releaseTimestamp\": published_at}]}"
