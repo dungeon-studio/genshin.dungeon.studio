@@ -304,8 +304,8 @@ importers:
         specifier: 3.1.1
         version: 3.1.1
       tsc-alias:
-        specifier: 1.9.12
-        version: 1.9.12
+        specifier: 1.9.13
+        version: 1.9.13
       tsx:
         specifier: 4.23.17
         version: 4.23.17
@@ -7395,8 +7395,8 @@ packages:
   ts-pattern@5.9.2:
     resolution: {integrity: sha512-qAf+7M7Jjk7uebZeIo9uEzyintfuRtgHdzM9dqxRKcMi2dt76Ec+FH2wW3bnU9TuGLkZIJLoLs7cCQnU7Tu8ig==}
 
-  tsc-alias@1.9.12:
-    resolution: {integrity: sha512-HjJkH/nESV8uTmxuuqJ69/qddm1ZEP5ODDw3VWjkfcd/SIgBzLRHZDOjYdMn0PhXNpDOF6Z1oOEkFdkTLDZ3sA==}
+  tsc-alias@1.9.13:
+    resolution: {integrity: sha512-gW5uab+uJejztwmqHxRPMrY8zcfvOHtjpzvdyBEuGsnRJW6//YTRmfuIp/H8qci6e5kcwVO6cEsDqXUBuykFXQ==}
     engines: {node: '>=16.20.2'}
     hasBin: true
 
@@ -14983,11 +14983,11 @@ snapshots:
 
   ts-pattern@5.9.2: {}
 
-  tsc-alias@1.9.12:
+  tsc-alias@1.9.13:
     dependencies:
       chokidar: 3.6.0
       commander: 9.5.0
-      get-tsconfig: 4.14.3
+      get-tsconfig: 4.14.8
       globby: 11.1.0
       mylas: 2.1.14
       normalize-path: 3.0.0
