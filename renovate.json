@@ -30,7 +30,7 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "Offer only lychee releases that ship the x86_64 musl build mise.toml matches: mise lock fails on a release without it",
+      "description": "Offer only lychee releases that ship the linux-x64 musl build mise.toml installs: mise lock fails on a release without it",
       "matchManagers": ["mise"],
       "matchPackageNames": ["lycheeverse/lychee"],
       "overrideDatasource": "custom.lychee-musl"
@@ -149,7 +149,7 @@
   ],
   "customDatasources": {
     "lychee-musl": {
-      "description": "lychee releases with an asset whose name contains x86_64-unknown-linux-musl, the substring mise's matching applies on linux-x64. Versions keep their lychee-v tag prefix for the extractVersion the mise manager derives from version_prefix, which also drops the lychee-lib and nightly tags. The outer brackets keep releases an array when one release matches",
+      "description": "lychee releases with an asset whose name contains x86_64-unknown-linux-musl: the musl build mise selects for linux-x64, mise.toml's only lockfile platform. Adding a lockfile platform needs that platform's musl asset in this filter too. Versions keep their lychee-v tag prefix because the mise manager derives extractVersion from version_prefix and drops any version extractVersion doesn't match, the lychee-lib and nightly tags included. Renovate's schema requires releases to be an array, and JSONata returns a single object when one release matches, so brackets wrap the filter",
       "defaultRegistryUrlTemplate": "https://api.github.com/repos/lycheeverse/lychee/releases?per_page=100",
       "transformTemplates": [
         "{\"sourceUrl\": \"https://github.com/lycheeverse/lychee\", \"releases\": [$[$count(assets[$contains(name, \"x86_64-unknown-linux-musl\")]) > 0].{\"version\": tag_name, \"releaseTimestamp\": published_at}]}"
