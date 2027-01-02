@@ -22,7 +22,7 @@
     "ajv": "8.21.0",
     "content-type": "3.1.1",
     "firebase-admin": "14.7.0",
-    "hono": "5.0.6",
+    "hono": "5.0.7",
     "negotiator": "1.1.0",
     "pino": "10.4.0",
     "verzod": "0.5.1",
