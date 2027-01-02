@@ -241,7 +241,7 @@ importers:
         version: link:../../packages/game-data
       '@hono/node-server':
         specifier: 2.2.0
-        version: 2.2.0(hono@5.0.6)
+        version: 2.2.0(hono@5.0.7)
       ajv:
         specifier: 8.21.0
         version: 8.21.0
@@ -252,8 +252,8 @@ importers:
         specifier: 14.7.0
         version: 14.7.0(@firebase/app@0.16.8)(supports-color@7.2.0)
       hono:
-        specifier: 5.0.6
-        version: 5.0.6
+        specifier: 5.0.7
+        version: 5.0.7
       negotiator:
         specifier: 1.1.0
         version: 1.1.0
@@ -5300,8 +5300,8 @@ packages:
     resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
     engines: {node: '>=16.9.0'}
 
-  hono@5.0.6:
-    resolution: {integrity: sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ==}
+  hono@5.0.7:
+    resolution: {integrity: sha512-YZ0M/t5liB3gN9ik2qzVucEixBVRT/Yv3RL4WrQH+LHD1Bkxk3GKaHJ+eAj+4LtLq+2rA1Ce2tsaO2pNW3e5nQ==}
     engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
@@ -8937,9 +8937,9 @@ snapshots:
     dependencies:
       hono: 4.13.24
 
-  '@hono/node-server@2.2.0(hono@5.0.6)':
+  '@hono/node-server@2.2.0(hono@5.0.7)':
     dependencies:
-      hono: 5.0.6
+      hono: 5.0.7
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -12836,7 +12836,7 @@ snapshots:
 
   hono@4.13.24: {}
 
-  hono@5.0.6: {}
+  hono@5.0.7: {}
 
   hookified@1.15.1: {}
 
